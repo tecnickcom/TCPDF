@@ -673,7 +673,7 @@ foreach ($familymap as $key => $title) {
     $rows = $byfamily[$key] ?? [];
     $count = ['delegated' => 0, 'adapter' => 0, 'shim' => 0, 'intentional-noop' => 0, 'blocked' => 0, 'stub' => 0];
     foreach ($rows as $row) {
-        $count[$row[2]] = ($count[$row[2]] ?? 0) + 1;
+        ++$count[$row[2]];
     }
 
     $out[] =
@@ -696,7 +696,7 @@ foreach ($familymap as $key => $title) {
         . ' |';
     $totals['total'] += count($rows);
     foreach ($count as $status => $num) {
-        $totals[$status] = ($totals[$status] ?? 0) + $num;
+        $totals[$status] += $num;
     }
 }
 

@@ -29,10 +29,10 @@
     "require": {
         "php": ">=8.2",
         "ext-curl": "*",
-        "tecnickcom/tc-lib-pdf": "^8.88"
+        "tecnickcom/tc-lib-pdf": "^8.89"
     },
     "require-dev": {
-        "carthage-software/mago": "1.60.2",
+        "carthage-software/mago": "1.62.0",
         "pdepend/pdepend": "^3.1",
         "phpunit/phpunit": "^11.5 || ^12.5 || ^13.4"
     },

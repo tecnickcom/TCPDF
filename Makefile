@@ -137,7 +137,7 @@ ensuretarget:
 ## Format the source code
 .PHONY: format
 format:
-	./vendor/bin/mago fmt ./ examples
+	./vendor/bin/mago fmt tcpdf.php tcpdf_autoconfig.php config scripts test examples
 
 ## Analyze and Lint the source code
 .PHONY: lint
