@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: SVG Image
  * @author Nicola Asuni
- * @since 2010-05-02
  * @group svg
  * @group image
  * @group pdf

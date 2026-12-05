@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: XHTML Forms
  * @author Nicola Asuni
- * @since 2009-09-07
  * @group html
  * @group form
  * @group pdf

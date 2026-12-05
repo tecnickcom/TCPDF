@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: Non unicode with alternative config file
  * @author Nicola Asuni
- * @since 2008-03-04
  * @group unicode
  * @group pdf
  */

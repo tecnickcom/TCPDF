@@ -23,7 +23,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: Two columns composed by MultiCell of different heights
  * @author Nicola Asuni
- * @since 2008-03-04
  * @group cell
  * @group column
  * @group pdf

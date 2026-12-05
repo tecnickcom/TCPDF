@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: Text on multiple columns
  * @author Nicola Asuni
- * @since 2008-03-04
  * @group column
  * @group pdf
  */

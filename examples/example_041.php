@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Annotation - FileAttachment
  * @author Nicola Asuni
- * @since 2008-12-07
  * @group annotation
  * @group attachment
  * @group pdf

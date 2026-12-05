@@ -13,7 +13,6 @@
  *
  * @abstract TCPDF - Example: PDF/A-3b with embedded file (Factur-X 1.07 - ZUGFeRD 2.3)
  * @author Nicola Asuni
- * @since 2021-03-26
  * @group A-3b
  * @group pdf
  */

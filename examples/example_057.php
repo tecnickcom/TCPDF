@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: Cell vertical alignments
  * @author Nicola Asuni
- * @since 2008-03-04
  * @group cell
  * @group pdf
  */

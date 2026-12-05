@@ -23,7 +23,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: Bookmarks (Table of Content)
  * @author Nicola Asuni
- * @since 2008-03-04
  * @group toc
  * @group bookmark
  * @group pdf

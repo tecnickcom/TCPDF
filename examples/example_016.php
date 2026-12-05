@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: Document Encryption / Security
  * @author Nicola Asuni
- * @since 2008-03-04
  * @group security
  * @group pdf
  */

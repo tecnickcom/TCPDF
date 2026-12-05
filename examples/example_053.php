@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: Javascript example.
  * @author Nicola Asuni
- * @since 2009-09-02
  * @group javascript
  * @group pdf
  */

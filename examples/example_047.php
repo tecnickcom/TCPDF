@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: Transactions
  * @author Nicola Asuni
- * @since 2009-03-19
  * @group transaction
  * @group pdf
  */

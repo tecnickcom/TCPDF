@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: XObject Template
  * @author Nicola Asuni
- * @since 2010-08-25
  * @group object
  * @group pdf
  */

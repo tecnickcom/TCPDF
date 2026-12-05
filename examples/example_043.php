@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: Disk caching
  * @author Nicola Asuni
- * @since 2009-01-02
  * @group cache
  * @group pdf
  */

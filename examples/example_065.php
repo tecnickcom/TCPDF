@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: PDF/A-3b mode
  * @author Nicola Asuni
- * @since 2011-09-28
  * @group A-3b
  * @group pdf
  */

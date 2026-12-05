@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: Move, copy and delete pages
  * @author Nicola Asuni
- * @since 2009-01-02
  * @group page
  * @group pdf
  */

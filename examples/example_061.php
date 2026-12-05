@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: XHTML + CSS
  * @author Nicola Asuni
- * @since 2010-05-25
  * @group html
  * @group css
  * @group pdf

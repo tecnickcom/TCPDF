@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: HTML justification
  * @author Nicola Asuni
- * @since 2008-10-18
  * @group html
  * @group pdf
  */

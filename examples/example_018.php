@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: RTL document with Persian language
  * @author Nicola Asuni
- * @since 2008-03-06
  * @group rtl
  * @group pdf
  */

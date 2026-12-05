@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: No-write page regions
  * @author Nicola Asuni
- * @since 2010-10-14
  * @group page
  * @group pdf
  */

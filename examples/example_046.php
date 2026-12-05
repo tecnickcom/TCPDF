@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: text Hyphenation
  * @author Nicola Asuni
- * @since 2009-02-28
  * @group text
  * @group pdf
  */

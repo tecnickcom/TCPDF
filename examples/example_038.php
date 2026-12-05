@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: CID-0 CJK unembedded font
  * @author Nicola Asuni
- * @since 2008-09-15
  * @group font
  * @group pdf
  */

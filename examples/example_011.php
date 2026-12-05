@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: Colored Table
  * @author Nicola Asuni
- * @since 2008-03-04
  * @group table
  * @group color
  * @group pdf

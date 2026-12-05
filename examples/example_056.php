@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: Crop marks and color registration bars
  * @author Nicola Asuni
- * @since 2010-03-26
  * @group color
  * @group pdf
  */

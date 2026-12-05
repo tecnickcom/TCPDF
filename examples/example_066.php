@@ -13,7 +13,6 @@
  *
  * @abstract TCPDF - Example: PDF/A-3b mode
  * @author Nicola Asuni
- * @since 2021-03-26
  * @group A-3b
  * @group pdf
  */

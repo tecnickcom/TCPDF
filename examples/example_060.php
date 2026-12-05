@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: Advanced page settings.
  * @author Nicola Asuni
- * @since 2010-05-17
  * @group page
  * @group pdf
  */

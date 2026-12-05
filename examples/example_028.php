@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: changing page formats
  * @author Nicola Asuni
- * @since 2008-03-04
  * @group page
  * @group pdf
  */

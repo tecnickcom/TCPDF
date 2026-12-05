@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: Graphic Transformations
  * @author Nicola Asuni
- * @since 2008-03-04
  * @group drawing
  * @group pdf
  */

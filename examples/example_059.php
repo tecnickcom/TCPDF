@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: Table Of Content using HTML templates.
  * @author Nicola Asuni
- * @since 2010-05-06
  * @group toc
  * @group html
  * @group pdf

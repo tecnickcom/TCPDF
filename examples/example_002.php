@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: Removing Header and Footer
  * @author Nicola Asuni
- * @since 2008-03-04
  * @group header
  * @group footer
  * @group page

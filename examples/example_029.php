@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: Set PDF viewer display preferences.
  * @author Nicola Asuni
- * @since 2008-06-09
  * @group viewer
  * @group pdf
  */

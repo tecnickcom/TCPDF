@@ -22,7 +22,6 @@
  * @package com.tecnick.tcpdf
  * @abstract TCPDF - Example: Pie Chart
  * @author Nicola Asuni
- * @since 2008-06-09
  * @group drawing
  * @group pdf
  */
