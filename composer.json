@@ -32,9 +32,9 @@
         "tecnickcom/tc-lib-pdf": "^8.92"
     },
     "require-dev": {
-        "carthage-software/mago": "1.64.0",
+        "carthage-software/mago": "1.65.1",
         "pdepend/pdepend": "^3.1",
-        "phpunit/phpunit": "^11.5 || ^12.5 || ^13.4"
+        "phpunit/phpunit": "^11.5 || ^12.5 || ^13.5"
     },
     "suggest": {
         "tecnickcom/tc-lib-pdf": "Modern replacement for TCPDF for new projects.",
