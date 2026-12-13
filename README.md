@@ -227,6 +227,19 @@ following areas. Each is a deliberate, documented contract change:
    the box in its containing block instead of the page. Other allowed methods run at the
    tag position. A `serializeTCPDFtag()` payload is valid only for the document that
    created it.
+7. **HTML vertical spacing follows CSS.** `writeHTML()` and `writeHTMLCell()` lay out
+   line breaks and block spacing as a browser does:
+   - a `<br/>` that ends a line of text only ends it; each further `<br/>` adds an empty
+     line;
+   - a leading `<br/>`, or a `<br/>` after a block element (table, paragraph, heading,
+     list), adds an empty line;
+   - a `<br/>` at the end of a block or table cell adds nothing;
+   - the bottom margin of the last block counts;
+   - HTML pixel lengths (`cellpadding`, `width`, `height`, CSS `px`) are CSS pixels
+     (1/96 in), while the legacy renderer used 1/72 in.
+
+   After the call, the cursor is below the rendered content, including borders, padding
+   and fixed heights, plus one line after a trailing table.
 
 Smaller deliberate no-ops (disk caching, `setDocInfoUnicode()`, header XObject template
 caching, vector-image rasterization toggles, ...) are listed with their reasons in

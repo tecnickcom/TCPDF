@@ -2,7 +2,7 @@
 
 //============================================================+
 // File name    : tcpdf.php
-// Version      : 7.0.32
+// Version      : 7.0.33
 // Author       : Nicola Asuni - Tecnick.com LTD - www.tecnick.com - info@tecnick.com
 // License      : GNU-LGPL v3 (https://www.gnu.org/copyleft/lesser.html)
 // Copyright (C): 2002-2026 Nicola Asuni - Tecnick.com LTD
@@ -15,7 +15,7 @@
  * See: https://tcpdf.org
  * @package com.tecnick.tcpdf
  * @author Nicola Asuni
- * @version 7.0.32
+ * @version 7.0.33
  */
 
 // TCPDF configuration
@@ -347,6 +347,16 @@ class TCPDF
 
     /** True while rendering HTML that must ignore the current cell padding (legacy writeHTML without $cell). */
     protected bool $htmlnopadding = false;
+
+    /** The $ln value of the writeHTML() call being rendered (null outside writeHTML()). */
+    protected ?bool $htmlwriteln = null;
+
+    /**
+     * @var array{page: int, x: float, y: float, bottom: float}|null Cursor
+     * left at the end of the text by the last writeHTML() with $ln = false,
+     * and the bottom of that line.
+     */
+    protected ?array $htmlinlineend = null;
 
     /** @var array{create: int, modify: int} Document timestamps (facade state; the engine stamps output itself). */
     protected array $doctimestamps = ['create' => 0, 'modify' => 0];
@@ -1325,23 +1335,49 @@ class TCPDF
      */
     protected function breakIfNeeded(float $height): void
     {
-        if (!$this->canBreakPage()) {
-            return;
+        if ($this->canBreakPage() && !$this->fitsAboveBreak($this->posy, $height)) {
+            $this->autoBreak();
+        }
+    }
+
+    /**
+     * Move the cursor to the top of the next column or page when a block
+     * drawn from the given ordinate does not fit above the bottom margin.
+     * A block that starts at the top margin stays in place, since it cannot
+     * fit on any page. Returns true when the cursor moved.
+     */
+    protected function fitBlockOnPage(float $top, float $height): bool
+    {
+        if (!$this->canBreakPage() || $this->fitsAboveBreak($top, $height) || ($top - $this->tmargin) <= 0.0001) {
+            return false;
         }
 
-        $limit = $this->getPageHeight() - $this->bmargin;
-        if (($this->posy + $height - $limit) <= 0.0001) {
-            return;
-        }
+        return $this->autoBreak();
+    }
 
+    /**
+     * Whether a block of the given height drawn from the given ordinate ends
+     * above the bottom margin.
+     */
+    protected function fitsAboveBreak(float $top, float $height): bool
+    {
+        return ($top + $height - ($this->getPageHeight() - $this->bmargin)) <= 0.0001;
+    }
+
+    /**
+     * Perform an automatic break: move to the next column or add a page.
+     * Returns false when AcceptPageBreak() refuses the break.
+     */
+    protected function autoBreak(): bool
+    {
         // Legacy consults AcceptPageBreak() only for content that does not
         // fit, so an override with side effects runs once per real break.
         if (!$this->AcceptPageBreak()) {
-            return;
+            return false;
         }
 
         if ($this->advanceToNextColumn()) {
-            return;
+            return true;
         }
 
         // Legacy: a break past the last column restarts at the first column
@@ -1352,6 +1388,8 @@ class TCPDF
         if ($this->getNumberOfColumns() < 2) {
             $this->posx = $posx;
         }
+
+        return true;
     }
 
     /**
@@ -1566,45 +1604,6 @@ class TCPDF
         array_splice($content, $start, 0, [$layer]);
         $pages[$pid]['content'] = $content;
         $prop->setValue($eng->page, $pages);
-    }
-
-    /**
-     * Lowest bottom edge (user units from the page top) of the images
-     * placed in the content chunks appended after the given index.
-     * Image placements carry their position in the CTM:
-     * "w 0 0 h x y cm /IMGn Do" with y = bottom edge in PDF coordinates.
-     */
-    protected function pageContentImageBottom(int $pid, int $start, float $fallback): float
-    {
-        $prop = new \ReflectionProperty(\Com\Tecnick\Pdf\Page\Page::class, 'page');
-        $pages = $prop->getValue($this->engine()->page);
-        if (!is_array($pages) || !isset($pages[$pid]['content']) || !is_array($pages[$pid]['content'])) {
-            return $fallback;
-        }
-
-        $chunks = [];
-        foreach (array_slice($pages[$pid]['content'], $start) as $chunk) {
-            $chunks[] = is_string($chunk) ? $chunk : '';
-        }
-
-        $matches = [];
-        if (
-            preg_match_all(
-                '#[0-9.]+ 0 0 [0-9.]+ [0-9.]+ ([0-9.]+) cm /IMG[a-z]*[0-9]+ Do#',
-                implode('', $chunks),
-                $matches,
-            ) === 0
-        ) {
-            return $fallback;
-        }
-
-        $pageheight = (float) ($pages[$pid]['height'] ?? $this->getPageHeight());
-        $bottom = $fallback;
-        foreach ($matches[1] ?? [] as $pdfy) {
-            $bottom = max($bottom, $pageheight - ((float) $pdfy / $this->kratio));
-        }
-
-        return $bottom;
     }
 
     /**
@@ -4416,9 +4415,9 @@ class TCPDF
             ? $this->mergeImageAlphaMask($file, $this->imagemasks[$maskhandle])
             : null;
 
-        $autoposy = $_y === null || (string) $_y === '';
         $posx = $_x === null || (string) $_x === '' ? $this->posx : (float) $_x;
-        $posy = $autoposy ? $this->posy : (float) $_y;
+        $posy = $_y === null || (string) $_y === '' ? $this->posy : (float) $_y;
+        $boxy = $posy;
         $width = (float) $_w;
         $height = (float) $_h;
 
@@ -4468,23 +4467,15 @@ class TCPDF
             }
         }
 
-        // Horizontal alignment relative to the page content area.
-        $palign = strtoupper((string) $_palign);
-        if ($palign === 'C') {
-            $posx = ($this->getPageWidth() - $width) / 2;
-        } elseif ($palign === 'R') {
-            $posx = $this->getPageWidth() - $this->rmargin - $width;
-        } elseif ($palign === 'L') {
-            $posx = $this->lmargin;
-        }
-
-        // An implicit ordinate follows the cursor across an automatic break,
-        // keeping the fitbox vertical alignment shift relative to it.
-        $posyshift = $autoposy ? $posy - $this->posy : 0.0;
-        $this->breakIfNeeded($autoposy ? $posyshift + $height : 0.0);
-        if ($autoposy) {
-            $posy = $this->posy + $posyshift;
-        }
+        [$posx, $posy, $width, $height] = $this->placeImageBlock(
+            $posx,
+            $boxy,
+            $posy - $boxy,
+            $width,
+            $height,
+            (string) $_palign,
+            (bool) $_fitonpage,
+        );
 
         if ((bool) $_hidden) {
             return;
@@ -4500,20 +4491,111 @@ class TCPDF
         }
 
         $this->emitToPage($eng->image->getSetImage($iid, $posx, $posy, $width, $height, $flipheight));
+        $this->finishImageBlock($posx, $posy, $width, $height, $_border, $_link, (string) $_align);
+    }
 
-        if ($_border !== 0 && $_border !== false && $_border !== '') {
-            $styles = $this->stylesFromLegacyBorder($_border, false);
+    /**
+     * Final box of an image block of the given size requested at the given
+     * position, with the image top $shift below the block top:
+     * - with $fitonpage, the image is scaled down to fit the page content
+     *   area;
+     * - the block moves to the top of the next column or page when it does
+     *   not fit above the bottom margin (see fitBlockOnPage()), and an
+     *   explicit abscissa follows the abscissa shift of the cursor;
+     * - with $fitonpage, the image is scaled down to fit the space left
+     *   below and right of its position;
+     * - $palign (L, C or R) sets the abscissa relative to the page.
+     *
+     * @return array{0: float, 1: float, 2: float, 3: float} Abscissa, ordinate, width and height.
+     */
+    protected function placeImageBlock(
+        float $posx,
+        float $boxy,
+        float $shift,
+        float $width,
+        float $height,
+        string $palign,
+        bool $fitonpage,
+    ): array {
+        $limitx = $this->getPageWidth() - $this->rmargin;
+        $limity = $this->getPageHeight() - $this->bmargin;
+        if ($fitonpage) {
+            [$width, $height] = $this->scaleDownToBox(
+                $width,
+                $height,
+                $limitx - $this->lmargin,
+                $limity - $this->tmargin,
+            );
+        }
+
+        $posy = $boxy + $shift;
+        $cursorx = $this->posx;
+        if ($this->fitBlockOnPage($boxy, $shift + $height)) {
+            $posy = $this->posy + $shift;
+            $posx += $this->posx - $cursorx;
+        }
+
+        if ($fitonpage) {
+            [$width, $height] = $this->scaleDownToBox($width, $height, $limitx - $posx, $limity - $posy);
+        }
+
+        $posx = match (strtoupper($palign)) {
+            'L' => $this->lmargin,
+            'C' => ($this->getPageWidth() - $width) / 2,
+            'R' => $limitx - $width,
+            default => $posx,
+        };
+
+        return [$posx, $posy, $width, $height];
+    }
+
+    /**
+     * Scale a box down, keeping its proportions, to fit the given maximum
+     * size. Non-positive limits are ignored.
+     *
+     * @return array{0: float, 1: float} Width and height.
+     */
+    protected function scaleDownToBox(float $width, float $height, float $maxw, float $maxh): array
+    {
+        $ratio = 1.0;
+        if ($maxw > 0.0 && $width > $maxw) {
+            $ratio = $maxw / $width;
+        }
+
+        if ($maxh > 0.0 && ($height * $ratio) > $maxh) {
+            $ratio = $maxh / $height;
+        }
+
+        return [$width * $ratio, $height * $ratio];
+    }
+
+    /**
+     * Draw the border and attach the link of a placed image block, record its
+     * bottom-right corner (getImageRBX(), getImageRBY()) and move the cursor
+     * for the legacy $align value (T, M, B or N).
+     */
+    protected function finishImageBlock(
+        float $posx,
+        float $posy,
+        float $width,
+        float $height,
+        mixed $border,
+        mixed $link,
+        string $align,
+    ): void {
+        if ($border !== 0 && $border !== false && $border !== '' && $border !== null) {
+            $styles = $this->stylesFromLegacyBorder($border, false);
             if ($styles !== []) {
-                $this->emitToPage($eng->graph->getRect($posx, $posy, $width, $height, 'S', $styles));
+                $this->emitToPage($this->engine()->graph->getRect($posx, $posy, $width, $height, 'S', $styles));
             }
         }
 
-        $this->attachLink($_link, $posx, $posy, $width, $height);
+        $this->attachLink($link, $posx, $posy, $width, $height);
 
         $this->imagerbx = $posx + $width;
         $this->imagerby = $posy + $height;
 
-        switch (strtoupper((string) $_align)) {
+        switch (strtoupper($align)) {
             case 'T':
                 $this->posy = $posy;
                 $this->posx = $this->imagerbx;
@@ -7207,28 +7289,17 @@ class TCPDF
     }
 
     /**
-     * Move to the next page when a barcode of the given height would not fit
-     * below the current Y, preserving the abscissa. Returns the Y to draw at.
+     * Move to the next column or page when a barcode of the given height
+     * would not fit below the given Y (see fitBlockOnPage()). Outside column
+     * mode the cursor abscissa becomes the barcode abscissa. Returns the Y
+     * to draw at.
      */
     protected function fitBarcodeBlock(float $posx, float $posy, float $boxh): float
     {
-        if (!$this->canBreakPage()) {
+        if (!$this->fitBlockOnPage($posy, $boxh)) {
             return $posy;
         }
 
-        if (($posy + $boxh - ($this->getPageHeight() - $this->bmargin)) <= 0.0001) {
-            return $posy;
-        }
-
-        if (!$this->AcceptPageBreak()) {
-            return $posy;
-        }
-
-        if ($this->advanceToNextColumn()) {
-            return $this->posy;
-        }
-
-        $this->AddPage($this->curorientation);
         if ($this->getNumberOfColumns() < 2) {
             $this->posx = $posx;
         }
@@ -7478,6 +7549,37 @@ class TCPDF
         $posx = $_x === null || (string) $_x === '' || (float) $_x === 0.0 ? $this->posx : (float) $_x;
         $posy = $_y === null || (string) $_y === '' || (float) $_y === 0.0 ? $this->posy : (float) $_y;
 
+        $writeln = $this->htmlwriteln;
+        $this->htmlwriteln = null;
+        $inlineend = $this->htmlinlineend;
+        $this->htmlinlineend = null;
+
+        // A writeHTML() call starting where the previous writeHTML() with
+        // $ln = false ended continues its line. Left to right, the cell spans
+        // the whole line and an empty padded span offsets the first line;
+        // right to left, the cell ends at the previous text. Content starting
+        // with a block element starts below that line instead. The bottom of
+        // the continued line is a lower bound for the end of this call.
+        $spacer = '';
+        $minbottom = null;
+        if (
+            $writeln !== null
+            && $inlineend !== null
+            && $inlineend['page'] === $this->getPage()
+            && abs($posx - $inlineend['x']) < 0.0001
+            && abs($posy - $inlineend['y']) < 0.0001
+        ) {
+            $linestartx = $this->htmlLineStartX();
+            $minbottom = $inlineend['bottom'];
+            if ($this->htmlStartsWithBlock((string) $_html)) {
+                $posy = $inlineend['bottom'];
+                $posx = $linestartx;
+            } elseif (!$this->rtlmode) {
+                $spacer = sprintf('<span style="padding-left:%Fpt"></span>', ($posx - $linestartx) * $this->kratio);
+                $posx = $linestartx;
+            }
+        }
+
         // Legacy no-write page regions: build the engine banded writable
         // regions for the current page so the HTML hugs the obstacles band by
         // band (then continues full width on the next page). This turns the
@@ -7530,19 +7632,15 @@ class TCPDF
         // The div is left unclosed on purpose: the parser auto-closes
         // it at the end of the fragment, and an explicit closing tag
         // would add a trailing block advance to the cell frame.
-        $html = '<div style="' . $wrapstyle . '">' . $html;
+        $html = '<div style="' . $wrapstyle . '">' . $spacer . $html;
 
         $this->emitToPage($eng->color->getPdfFillColor($this->textcolorspec));
         $startpid = $this->getPage();
         $starty = $posy;
         $contentstart = $this->pageContentCount($startpid - 1);
         $cell = $this->htmlnopadding ? \Com\Tecnick\Pdf\Tcpdf::ZEROCELL : null;
-        $bboxwindow = $this->facadeEngine()->openCellBBoxWindow();
-        try {
-            $eng->addHTMLCell($html, $cellx, $posy, $width, (float) $_h, $cell, $styles);
-        } finally {
-            $bboxtally = $this->facadeEngine()->closeCellBBoxWindow($bboxwindow);
-        }
+        $bboxid = $this->facadeEngine()->getLastBBoxId();
+        $eng->addHTMLCell($html, $cellx, $posy, $width, (float) $_h, $cell, $styles);
 
         if ($this->textshadow['enabled']) {
             // First page: only the chunks appended by this call; pages
@@ -7553,18 +7651,12 @@ class TCPDF
             }
         }
 
-        // The bottom of the rendered content is the lowest cell box pushed
-        // during this call (the last box may belong to a higher fragment,
-        // e.g. a middle table column). When the content flowed to a new
-        // page, only the boxes there matter, but the simple maximum works
-        // because Y restarts from the top region edge on the new page.
-        $bottom = $this->getPage() > $startpid
-            ? $eng->getLastCellBBox()['y'] + $eng->getLastCellBBox()['h']
-            : max($posy, $bboxtally['bottom']);
-        if ($this->getPage() === $startpid) {
-            // Image-only fragments (e.g. images in table cells) push no
-            // cell bounding boxes: account for their placement directly.
-            $bottom = $this->pageContentImageBottom($startpid - 1, $contentstart, $bottom);
+        // The bottom of the rendered flow on the current page, as tracked by
+        // the engine: trailing line breaks, block padding, borders and
+        // margins, table rows and the fixed cell height are included.
+        $bottom = $eng->getLastHTMLCellEnd()['y'];
+        if ($minbottom !== null && $this->getPage() === $startpid) {
+            $bottom = max($bottom, $minbottom);
         }
         if ((float) $_h <= 0 && $this->getPage() > $startpid) {
             // The engine skips the cell box when auto-height content flows
@@ -7583,19 +7675,32 @@ class TCPDF
         }
 
         if (preg_match('/<\/(table|thead)>\s*$/i', $html) === 1) {
-            // The legacy renderer leaves one line of space after a closing
-            // table (the engine tracks only the table cells themselves).
+            // A fragment ending with a table leaves one line of space below it.
             $bottom += $this->getCellHeight($this->getFontSize(), false);
         }
         $ln = (int) $_ln;
-        if ($ln === 1) {
-            $this->posy = $bottom;
-            if ($this->inColumnMode()) {
-                $region = $eng->page->getRegion();
-                $this->posx = $this->rtlmode ? $region['RX'] + $region['RW'] : $region['RX'];
+        if ($writeln === false) {
+            // writeHTML() with $ln = false: the cursor stays after the last
+            // text when the content ends with text, otherwise it moves to the
+            // start of the next line.
+            if ($this->facadeEngine()->getLastBBoxId() > $bboxid && $this->htmlEndsWithText((string) $_html)) {
+                $box = $eng->getLastBBox();
+                $boxx = (float) ($box['x'] ?? 0);
+                $this->posx = $this->rtlmode ? $boxx : $boxx + (float) ($box['w'] ?? 0);
+                $this->posy = (float) ($box['y'] ?? 0);
+                $this->htmlinlineend = [
+                    'page' => $this->getPage(),
+                    'x' => $this->posx,
+                    'y' => $this->posy,
+                    'bottom' => $bottom,
+                ];
             } else {
-                $this->posx = $this->rtlmode ? $this->getPageWidth() - $this->rmargin : $this->lmargin;
+                $this->posy = $bottom;
+                $this->posx = $this->htmlLineStartX();
             }
+        } elseif ($ln === 1) {
+            $this->posy = $bottom;
+            $this->posx = $this->htmlLineStartX();
         } elseif ($ln === 2) {
             $this->posy = $bottom;
         } elseif ($ln === 0) {
@@ -7608,6 +7713,57 @@ class TCPDF
             $this->posy = $starty;
             $this->posx = $this->rtlmode ? $cellx : $posx + $width;
         }
+    }
+
+    /**
+     * Abscissa where an HTML line starts: the current column edge in column
+     * mode, otherwise the page margin (right margin in RTL mode).
+     */
+    protected function htmlLineStartX(): float
+    {
+        if ($this->inColumnMode()) {
+            $region = $this->engine()->page->getRegion();
+            return $this->rtlmode ? $region['RX'] + $region['RW'] : $region['RX'];
+        }
+
+        return $this->rtlmode ? $this->getPageWidth() - $this->rmargin : $this->lmargin;
+    }
+
+    /**
+     * Inline element names that neither start nor end a line.
+     */
+    protected function htmlInlineTagPattern(): string
+    {
+        return 'a|abbr|b|big|cite|code|del|dfn|em|font|i|ins|kbd|label|mark|q|s|samp|small|span|strike|strong|sub|sup|tt|u|var';
+    }
+
+    /**
+     * Whether the HTML markup starts with a block element, after any leading
+     * whitespace and opening inline tags.
+     */
+    protected function htmlStartsWithBlock(string $html): bool
+    {
+        $inline = $this->htmlInlineTagPattern();
+        $rest = preg_replace('#^(\s|<(' . $inline . ')(\s[^>]*)?>)+#i', '', $html) ?? $html;
+
+        return (
+            preg_match(
+                '#^<(address|article|aside|blockquote|dd|div|dl|dt|fieldset|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|table|ul)\b#i',
+                $rest,
+            ) === 1
+        );
+    }
+
+    /**
+     * Whether the HTML markup ends with text, after any trailing whitespace
+     * and closing inline tags.
+     */
+    protected function htmlEndsWithText(string $html): bool
+    {
+        $inline = $this->htmlInlineTagPattern();
+        $rest = preg_replace('#(\s|</(' . $inline . ')\s*>)+$#i', '', $html) ?? $html;
+
+        return $rest !== '' && !str_ends_with($rest, '>');
     }
 
     /**
@@ -8048,11 +8204,15 @@ class TCPDF
     {
         // Legacy renders the fragment without the current cell padding
         // unless $cell is requested (writeHTMLCell always applies it).
+        $prevnopadding = $this->htmlnopadding;
+        $prevwriteln = $this->htmlwriteln;
         $this->htmlnopadding = !(bool) $_cell;
+        $this->htmlwriteln = (bool) $_ln;
         try {
             $this->writeHTMLCell(0, 0, '', '', $_html, 0, (bool) $_ln ? 1 : 0, $_fill, $_reseth, $_align, true);
         } finally {
-            $this->htmlnopadding = false;
+            $this->htmlnopadding = $prevnopadding;
+            $this->htmlwriteln = $prevwriteln;
         }
     }
 
@@ -9031,12 +9191,23 @@ class TCPDF
 
         $posx = $_x === null || (string) $_x === '' ? $this->posx : (float) $_x;
         $posy = $_y === null || (string) $_y === '' ? $this->posy : (float) $_y;
-        $page = $eng->page->getPage();
-        $soid = $eng->addSVG($file, $posx, $posy, (float) $_w, (float) $_h, $page['height']);
-        $this->emitToPage($eng->getSetSVG($soid));
-        if (is_string($_link) && $_link !== '' && (float) $_w > 0 && (float) $_h > 0) {
-            $this->attachLink($_link, $posx, $posy, (float) $_w, (float) $_h);
+        [$width, $height] = $this->facadeEngine()->getSVGBoxSize($file, (float) $_w, (float) $_h);
+        if ($width > 0.0 && $height > 0.0) {
+            [$posx, $posy, $width, $height] = $this->placeImageBlock(
+                $posx,
+                $posy,
+                0.0,
+                $width,
+                $height,
+                (string) $_palign,
+                (bool) $_fitonpage,
+            );
         }
+
+        $page = $eng->page->getPage();
+        $soid = $eng->addSVG($file, $posx, $posy, $width, $height, $page['height']);
+        $this->emitToPage($eng->getSetSVG($soid));
+        $this->finishImageBlock($posx, $posy, $width, $height, $_border, $_link, (string) $_align);
     }
 }
 
@@ -9159,6 +9330,52 @@ class TCPDF_ENGINE extends \Com\Tecnick\Pdf\Tcpdf
 
     /** Id of the last opened cell bounding-box window. */
     private int $cellBBoxWindowId = 0;
+
+    /**
+     * Id of the last text fragment bounding box (see getLastBBox()). The id
+     * grows by one for every text fragment drawn.
+     */
+    public function getLastBBoxId(): int
+    {
+        return (int) array_key_last($this->bbox);
+    }
+
+    /**
+     * Width and height in user units of an SVG image drawn with the given
+     * size: a missing dimension follows the SVG aspect ratio, and both come
+     * from the SVG size when neither is given. Returns zeros when the SVG
+     * cannot be read or has no size.
+     *
+     * @param string $img SVG file path, URL, or '@'-prefixed SVG data.
+     *
+     * @return array{0: float, 1: float}
+     */
+    public function getSVGBoxSize(string $img, float $width, float $height): array
+    {
+        if ($width > 0.0 && $height > 0.0) {
+            return [$width, $height];
+        }
+
+        try {
+            $size = $this->getSVGSize($this->getSVGSource($img, false, false)['data']);
+        } catch (\Throwable) {
+            return [0.0, 0.0];
+        }
+
+        if ($size['width'] <= 0.0 || $size['height'] <= 0.0) {
+            return [0.0, 0.0];
+        }
+
+        if ($width <= 0.0 && $height <= 0.0) {
+            return [$size['width'], $size['height']];
+        }
+
+        if ($width <= 0.0) {
+            return [($height * $size['width']) / $size['height'], $height];
+        }
+
+        return [$width, ($width * $size['height']) / $size['width']];
+    }
 
     /**
      * Make the first line offset of the next text cells trim the right side

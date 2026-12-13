@@ -204,8 +204,8 @@ Statuses: `stub` (not implemented), `delegated`, `adapter`, `shim`,
 
 | TCPDF method | tc-lib target | Status | Notes |
 |---|---|---|---|
-| writeHTML | `HTML::addHTMLCell` | adapter | markup pre-processing: malformed hex colors repaired, relative resource paths resolved, styled inline parents with nested children flattened (engine paints inline backgrounds only at depth 1) |
-| writeHTMLCell | `HTML::addHTMLCell` | adapter | ln=0 returns to the starting page (legacy column flows); `<tcpdf>` tags run by the engine when K_TCPDF_CALLS_IN_HTML is set: barcodes laid out as boxes, other methods run at the tag position |
+| writeHTML | `HTML::addHTMLCell` | adapter | markup pre-processing: malformed hex colors repaired, relative resource paths resolved, styled inline parents with nested children flattened (engine paints inline backgrounds only at depth 1); ln=false leaves the cursor after the last text and the next writeHTML() continues that line |
+| writeHTMLCell | `HTML::addHTMLCell` | adapter | cursor below the rendered flow (engine end); ln=0 returns to the starting page (legacy column flows); `<tcpdf>` tags run by the engine when K_TCPDF_CALLS_IN_HTML is set: barcodes laid out as boxes, other methods run at the tag position |
 | fixHTMLCode | `HTML::tidyHTML` | delegated |  |
 | addHtmlLink | `-` | shim | rendered via Write() with link color/style state |
 | unhtmlentities | `-` | shim | html_entity_decode |
@@ -291,9 +291,9 @@ Statuses: `stub` (not implemented), `delegated`, `adapter`, `shim`,
 | Gradient | `Graph gradients` | adapter |  |
 | PieSector | `Graph\Draw::getPieSector` | adapter | legacy cw/origin angle convention translated |
 | PieSectorXY | `Graph\Draw::getPieSector` | shim | elliptical sector approximated by scaling a circular sector |
-| Image | `Image\Import::add + Graph` | adapter | placement, @-string data, dpi/imgscale sizing, fitbox, palign, masks via engine |
+| Image | `Image\Import::add + Graph` | adapter | placement, @-string data, dpi/imgscale sizing, fitbox, palign, fitonpage, automatic break for explicit and implicit Y, masks via engine |
 | ImageEps | `-` | blocked | unsupported (breaking change): no PostScript interpreter in the engine — convert EPS/AI artwork to SVG and use ImageSVG(); SVG/raster inputs are dispatched to ImageSVG()/Image() |
-| ImageSVG | `SVG::addSVG` | adapter |  |
+| ImageSVG | `SVG::addSVG` | adapter | palign, align, border, fitonpage, automatic break |
 | setImageScale | `-` | shim | state |
 | getImageScale | `-` | shim |  |
 | setJPEGQuality | `Image quality arg` | shim |  |
