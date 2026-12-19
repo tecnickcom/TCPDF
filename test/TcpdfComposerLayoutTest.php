@@ -132,8 +132,8 @@ class TcpdfComposerLayoutTest extends TcpdfTestCase
         $pipes = [];
         $proc = proc_open($cmd, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $this->scratch . '/public');
         $this->assertIsResource($proc);
-        $outPipe = $pipes[1] ?? null;
-        $errPipe = $pipes[2] ?? null;
+        $outPipe = $pipes[1];
+        $errPipe = $pipes[2];
         $this->assertIsResource($outPipe);
         $this->assertIsResource($errPipe);
         $stdout = (string) stream_get_contents($outPipe);

@@ -8014,7 +8014,7 @@ class TCPDF
             static fn(array $decl): string => (string) preg_replace_callback(
                 '/"[^"]*"|\'[^\']*\'|(?<!&)#[0-9a-zA-Z]+\b/',
                 static fn(array $item): string => str_starts_with($item[0] ?? '', '#')
-                    ? self::repairHexColor($item[0] ?? '')
+                    ? self::repairHexColor($item[0])
                     : $item[0] ?? '',
                 $decl[0] ?? '',
             ),
