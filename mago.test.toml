@@ -1,4 +1,4 @@
-#:schema https://mago.carthage.software/1.65.1/schema.json
+#:schema https://mago.carthage.software/1.67.0/schema.json
 version = "1"
 php-version = "8.2.0"
 
@@ -25,6 +25,7 @@ literal-named-argument = { enabled = false }
 assertion-style = { enabled = false }
 cyclomatic-complexity = { enabled = false }
 excessive-parameter-list = { enabled = false }
+excessive-method-length = { enabled = false }
 halstead = { enabled = false, effort-threshold = 7000 }
 identity-comparison = { enabled = false }
 kan-defect = { enabled = false }
