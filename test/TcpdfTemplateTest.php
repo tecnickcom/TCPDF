@@ -560,6 +560,88 @@ class TcpdfTemplateTest extends TcpdfTestCase
         $this->assertEqualsWithDelta([20.0, 30.0], [$link['x'], $link['y']], 0.01);
     }
 
+    public function testStartTemplateGroupAcceptsOnlyDeviceColorSpaces(): void
+    {
+        $pdf = $this->templatePdf();
+        $gray = (string) $pdf->startTemplate(60, 30, ['CS' => 'DeviceGray']);
+        $pdf->endTemplate();
+        $other = (string) $pdf->startTemplate(60, 30, ['CS' => 'DeviceRGB >> /Foo (bar']);
+        $pdf->endTemplate();
+        $raw = $this->raw($pdf);
+
+        $this->assertStringContainsString('/CS /DeviceGray /I', $this->getTemplateObject($raw, $gray)['dict']);
+        $dict = $this->getTemplateObject($raw, $other)['dict'];
+        $this->assertStringContainsString('/CS /DeviceRGB /I', $dict);
+        $this->assertStringNotContainsString('/Foo', $dict);
+    }
+
+    public function testHtmlInATemplateHasTheTextShadow(): void
+    {
+        $pdf = $this->templatePdf();
+        $plain = (string) $pdf->startTemplate(80, 20);
+        $pdf->writeHTML('<b>Title</b>');
+        $pdf->endTemplate();
+        $pdf->setTextShadow([
+            'enabled' => true,
+            'depth_w' => 0.5,
+            'depth_h' => 0.5,
+            'color' => [128, 128, 128],
+            'opacity' => 1,
+            'blend_mode' => 'Normal',
+        ]);
+        $shadow = (string) $pdf->startTemplate(80, 20);
+        $pdf->writeHTML('<b>Title</b>');
+        $pdf->endTemplate();
+        $raw = $this->raw($pdf);
+
+        $this->assertSame(1, substr_count($this->getTemplateObject($raw, $plain)['stream'], '(Title) Tj'));
+        $stream = $this->getTemplateObject($raw, $shadow)['stream'];
+        $this->assertSame(2, substr_count($stream, '(Title) Tj'));
+        $this->assertStringContainsString("1 0 0 1 1.417323 -1.417323 cm\n", $stream);
+    }
+
+    public function testHtmlTextShadowOnThePage(): void
+    {
+        $pdf = $this->templatePdf();
+        $pdf->setTextShadow([
+            'enabled' => true,
+            'depth_w' => 0.5,
+            'depth_h' => 0.5,
+            'color' => [128, 128, 128],
+            'opacity' => 1,
+            'blend_mode' => 'Normal',
+        ]);
+        $pdf->writeHTML('<b>Title</b>');
+        $layer = new \ReflectionMethod($pdf, 'getTextShadowLayer');
+        $apply = new \ReflectionMethod($pdf, 'applyHtmlTextShadow');
+        $apply->invoke($pdf, 0, 1000);
+
+        $this->assertSame('', $layer->invoke($pdf, "0 0 m 10 10 l S\n"));
+        $this->assertSame(2, substr_count($this->pageStreams($this->raw($pdf))[0] ?? '', '(Title) Tj'));
+    }
+
+    public function testStartTemplateGroupAddsATransparencyGroup(): void
+    {
+        $pdf = $this->templatePdf();
+        $plain = (string) $pdf->startTemplate(60, 30);
+        $pdf->endTemplate();
+        $default = (string) $pdf->startTemplate(60, 30, true);
+        $pdf->endTemplate();
+        $custom = (string) $pdf->startTemplate(60, 30, ['CS' => 'DeviceCMYK', 'I' => true]);
+        $pdf->endTemplate();
+        $raw = $this->raw($pdf);
+
+        $this->assertStringNotContainsString('/Group', $this->getTemplateObject($raw, $plain)['dict']);
+        $this->assertStringContainsString(
+            '/Group << /Type /Group /S /Transparency /CS /DeviceRGB /I false /K false >>',
+            $this->getTemplateObject($raw, $default)['dict'],
+        );
+        $this->assertStringContainsString(
+            '/Group << /Type /Group /S /Transparency /CS /DeviceCMYK /I true /K false >>',
+            $this->getTemplateObject($raw, $custom)['dict'],
+        );
+    }
+
     public function testPrintTemplateAlignMovesTheCursor(): void
     {
         $pdf = $this->templatePdf();
