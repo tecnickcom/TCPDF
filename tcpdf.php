@@ -287,7 +287,10 @@ class TCPDF
     /** Snapshot of the facade object used by the transaction API. */
     protected ?TCPDF $transactionsnapshot = null;
 
-    /** @var array<int, array{page: int, y: float}> Internal links created by AddLink(). */
+    /**
+     * @var array<int, array{page: int, y: float, ref?: string}> Internal links created by AddLink(),
+     *      with the engine link identifier ('ref') once a link uses them.
+     */
     protected array $internallinks = [];
 
     /** @var array<string, mixed> Named destinations registered via setDestination(). */
@@ -2078,9 +2081,14 @@ class TCPDF
                 return;
             }
 
+            // One engine link per identifier, so that setLink() also moves the links already drawn.
             $eng = $this->engine();
-            $target = $eng->addInternalLink((int) $dest['page'], $dest['y']);
-            $oid = $eng->setLink($posx, $posy, $width, $height, $target);
+            if (!isset($dest['ref'])) {
+                $dest['ref'] = $eng->addInternalLink((int) $dest['page'], $dest['y']);
+                $this->internallinks[$lid] = $dest;
+            }
+
+            $oid = $eng->setLink($posx, $posy, $width, $height, $dest['ref']);
             $this->attachAnnotRef($oid);
             return;
         }
@@ -3444,10 +3452,17 @@ class TCPDF
 
         $posy = (float) $_y === -1.0 ? $this->posy : (float) $_y;
         $page = (int) $_page;
-        $this->internallinks[$lid] = [
+        $dest = [
             'page' => $page < 1 ? max(0, $this->getPage() - 1) : $page - 1,
             'y' => $posy,
         ];
+        $ref = $this->internallinks[$lid]['ref'] ?? '';
+        if ($ref !== '') {
+            $this->engine()->setInternalLink($ref, $dest['page'], $dest['y']);
+            $dest['ref'] = $ref;
+        }
+
+        $this->internallinks[$lid] = $dest;
     }
 
     public function Link($_x, $_y, $_w, $_h, $_link, $_spaces = 0)

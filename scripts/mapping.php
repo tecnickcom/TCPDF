@@ -515,9 +515,9 @@ const TCPDF_METHOD_MAP = [
         'forms',
         'JavaScript::addInternalLink',
         'adapter',
-        'facade tokens resolved to engine internal links at use time',
+        'one engine link per facade token, created at first use',
     ],
-    'setLink' => ['forms', 'JavaScript::addInternalLink', 'adapter', ''],
+    'setLink' => ['forms', 'JavaScript::setInternalLink', 'adapter', 'also moves the links already drawn'],
     'Link' => ['forms', 'JavaScript::setLink', 'adapter', ''],
     'Annotation' => [
         'forms',

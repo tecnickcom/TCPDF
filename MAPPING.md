@@ -303,8 +303,8 @@ Statuses: `stub` (not implemented), `delegated`, `adapter`, `shim`,
 
 | TCPDF method | tc-lib target | Status | Notes |
 |---|---|---|---|
-| AddLink | `JavaScript::addInternalLink` | adapter | facade tokens resolved to engine internal links at use time |
-| setLink | `JavaScript::addInternalLink` | adapter |  |
+| AddLink | `JavaScript::addInternalLink` | adapter | one engine internal link per facade token, created at first use |
+| setLink | `JavaScript::setInternalLink` | adapter | also moves the links already drawn |
 | Link | `JavaScript::setLink` | adapter |  |
 | Annotation | `JavaScript::setAnnotation` | adapter | option keys lowercased; unreadable attachment sources skipped (legacy parity) |
 | EmbedFile | `JavaScript::addEmbeddedFile` | adapter |  |
