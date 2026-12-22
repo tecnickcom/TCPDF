@@ -706,4 +706,115 @@ class TcpdfTemplateTest extends TcpdfTestCase
         $pdf->printTemplate($wide, 10, 150);
         $this->assertEqualsWithDelta([200.0, 197.5], [$pdf->getImageRBX(), $pdf->getImageRBY()], 0.001);
     }
+
+    public function testBarcodeTagInATemplateKeepsTheTemplateState(): void
+    {
+        $pdf = $this->templatePdf(new TcpdfHtmlTagTestPdf('P', 'mm', 'A4', true, 'UTF-8', false));
+        $pdf->setPrintHeader(false);
+        $pdf->setPrintFooter(false);
+        $margins = $pdf->getMargins();
+        $pdf->setXY(30, 40);
+        $tid = (string) $pdf->startTemplate(120, 40);
+        $code = $pdf->serializeTCPDFtag('write1DBarcode', ['ABC123', 'C39', '', '', 60, 12, 0.4, [], 'N']);
+        $pdf->writeHTML('<p>before</p><tcpdf data="' . $code . '" /><p>after</p>');
+
+        $this->assertSame(120.0, $pdf->getPageWidth());
+        $inside = $pdf->getMargins();
+        $this->assertSame(0.0, $inside['left'] ?? null);
+        $pdf->endTemplate();
+        $this->assertSame([30.0, 40.0], [$pdf->GetX(), $pdf->GetY()]);
+        $this->assertSame($margins, $pdf->getMargins());
+        $this->assertEqualsWithDelta(210.0, $pdf->getPageWidth(), 0.001);
+        $pdf->printTemplate($tid, 20, 60);
+        $raw = $this->raw($pdf);
+
+        $this->assertMatchesRegularExpression('/\/XT[0-9]+ Do/', $this->getTemplateObject($raw, $tid)['stream']);
+        $this->assertObjectsResolved($raw);
+    }
+
+    public function testEmptyTemplateIsWritten(): void
+    {
+        $pdf = $this->templatePdf();
+        $pdf->startTemplate();
+        $tid = (string) $pdf->endTemplate();
+        $pdf->printTemplate($tid);
+        $raw = $this->raw($pdf);
+
+        $this->assertStringContainsString('/Subtype /Form', $this->getTemplateObject($raw, $tid)['dict']);
+        $this->assertStringContainsString('/' . $tid . ' Do', $this->pageStreams($raw)[0] ?? '');
+        $this->assertObjectsResolved($raw);
+    }
+
+    public function testEmptyTemplateInsideATemplateIsWritten(): void
+    {
+        $pdf = $this->templatePdf();
+        $pdf->startTemplate(50, 50);
+        $inner = (string) $pdf->endTemplate();
+        $pdf->startTemplate(100, 100);
+        $pdf->printTemplate($inner);
+        $outer = (string) $pdf->endTemplate();
+        $pdf->printTemplate($outer);
+        $raw = $this->raw($pdf);
+
+        $this->assertStringContainsString('/Subtype /Form', $this->getTemplateObject($raw, $inner)['dict']);
+        $this->assertStringContainsString('/' . $inner . ' Do', $this->getTemplateObject($raw, $outer)['stream']);
+        $this->assertObjectsResolved($raw);
+    }
+
+    public function testTemplateInsideATemplateIsPainted(): void
+    {
+        $pdf = $this->templatePdf();
+        $pdf->startTemplate(100, 100);
+        $pdf->Write(0, 'A simple test');
+        $inner = (string) $pdf->endTemplate();
+        $pdf->startTemplate(200, 200);
+        $pdf->printTemplate($inner);
+        $outer = (string) $pdf->endTemplate();
+        $pdf->printTemplate($outer);
+        $raw = $this->raw($pdf);
+
+        $obj = $this->getTemplateObject($raw, $outer);
+        $this->assertStringContainsString('/' . $inner . ' Do', $obj['stream']);
+        $resdic = [];
+        $this->assertSame(1, preg_match('/\/Resources ([0-9]+) 0 R/', $obj['dict'], $resdic));
+        $resources = $this->getObject($raw, (int) ($resdic[1] ?? 0))['dict'];
+        $this->assertStringContainsString('/' . $inner . ' ' . substr($inner, 2) . ' 0 R', $resources);
+        $this->assertStringContainsString('A simple test', $this->extractText($pdf));
+        $box = $this->wordBox($pdf, 'simple');
+        $this->assertLessThan(60.0, $box['xmin']);
+        $this->assertObjectsResolved($raw);
+    }
+
+    public function testTemplateInsideATemplateKeepsThePageSize(): void
+    {
+        $pdf = $this->templatePdf();
+        $pdf->startTemplate(100, 100);
+        $pdf->Write(0, 'A simple test');
+        $inner = (string) $pdf->endTemplate();
+        $pdf->startTemplate(200, 200);
+        $pdf->printTemplate($inner);
+        $outer = (string) $pdf->endTemplate();
+
+        $this->assertEqualsWithDelta([210.0, 297.0], [$pdf->getPageWidth(), $pdf->getPageHeight()], 0.001);
+        $pdf->printTemplate($outer);
+        $this->assertEqualsWithDelta([210.0, 297.0], [$pdf->getPageWidth(), $pdf->getPageHeight()], 0.001);
+        $pdf->setXY(10, 250);
+        $pdf->Cell(0, 10, 'page cell', 0, 1);
+        $this->assertSame(1, $pdf->getNumPages());
+        $this->assertEqualsWithDelta(260.0, $pdf->GetY(), 0.001);
+    }
+
+    public function testTemplateTextKeepsItsFontAfterAFontChange(): void
+    {
+        $pdf = $this->templatePdf();
+        $pdf->startTemplate(100, 20);
+        $pdf->Cell(60, 8, 'WWWW helvetica', 1);
+        $tid = (string) $pdf->endTemplate();
+        $pdf->setFont('courier', 'B', 30);
+        $pdf->printTemplate($tid, 10, 50);
+
+        $box = $this->wordBox($pdf, 'WWWW');
+        // 4 x 0.944 em at 12 pt in helvetica; courier bold 30 would give 72 pt.
+        $this->assertEqualsWithDelta(45.3, $box['xmax'] - $box['xmin'], 0.5);
+    }
 }
