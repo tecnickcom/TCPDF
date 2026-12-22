@@ -393,4 +393,117 @@ class TcpdfTemplateTest extends TcpdfTestCase
         $this->assertStringContainsString('/V /A', $raw);
         $this->assertObjectsResolved($raw);
     }
+
+    public function testTemplateStartsAtTheOriginWithoutMargins(): void
+    {
+        $pdf = $this->templatePdf();
+        $pdf->setXY(30, 40);
+        $pdf->startTemplate(50, 20);
+
+        $this->assertSame(0.0, $pdf->GetX());
+        $this->assertSame(0.0, $pdf->GetY());
+        $margins = $pdf->getMargins();
+        $this->assertSame([0.0, 0.0, 0.0, 0.0], [
+            $margins['left'] ?? null,
+            $margins['right'] ?? null,
+            $margins['top'] ?? null,
+            $margins['bottom'] ?? null,
+        ]);
+        $this->assertSame(50.0, $pdf->getPageWidth());
+        $this->assertSame(20.0, $pdf->getPageHeight());
+        $this->assertEqualsWithDelta(210.0, $pdf->getPageWidth(1), 0.001);
+    }
+
+    public function testDefaultTemplateSizeIsThePageRegion(): void
+    {
+        $pdf = $this->templatePdf();
+        $pdf->startTemplate();
+
+        $this->assertEqualsWithDelta(190.0, $pdf->getPageWidth(), 0.001);
+        $this->assertEqualsWithDelta(267.0, $pdf->getPageHeight(), 0.001);
+        $tid = (string) $pdf->endTemplate();
+        $pdf->printTemplate($tid);
+
+        $this->assertEqualsWithDelta(200.0, $pdf->getImageRBX(), 0.001);
+        $this->assertEqualsWithDelta(277.0, $pdf->getImageRBY(), 0.001);
+    }
+
+    public function testEndTemplateRestoresTheCursorAndMargins(): void
+    {
+        $pdf = $this->templatePdf();
+        $margins = $pdf->getMargins();
+        $pdf->setXY(30, 40);
+        $pdf->startTemplate(50, 20);
+        $pdf->Cell(0, 5, 'X', 1, 1, '', false, self::LINK);
+        $pdf->endTemplate();
+
+        $this->assertSame(30.0, $pdf->GetX());
+        $this->assertSame(40.0, $pdf->GetY());
+        $this->assertSame($margins, $pdf->getMargins());
+        $this->assertEqualsWithDelta([210.0, 297.0], [$pdf->getPageWidth(), $pdf->getPageHeight()], 0.001);
+    }
+
+    public function testEndTemplateRestoresTheFont(): void
+    {
+        $pdf = $this->templatePdf();
+        $pdf->startTemplate(80, 20);
+        $pdf->setFont('times', 'B', 20);
+        $pdf->setTextColor(255, 0, 0);
+        $pdf->Cell(0, 10, 'inside');
+        $pdf->endTemplate();
+
+        $this->assertSame('helvetica', $pdf->getFontFamily());
+        $this->assertSame('', $pdf->getFontStyle());
+        $this->assertSame(12.0, $pdf->getFontSizePt());
+        $pdf->setXY(10, 50);
+        $pdf->Cell(0, 10, 'after');
+        $box = $this->wordBox($pdf, 'after');
+        $this->assertLessThan(14.0, $box['ymax'] - $box['ymin']);
+        $this->assertStringContainsString('Helvetica', $this->popplerTool('pdffonts', $pdf));
+    }
+
+    public function testStartTemplateInsideATemplateReturnsFalse(): void
+    {
+        $pdf = $this->templatePdf();
+        $tid = $pdf->startTemplate(50, 20);
+
+        $this->assertFalse($pdf->startTemplate(20, 10));
+        $this->assertSame($tid, $pdf->endTemplate());
+        $this->assertFalse($pdf->endTemplate());
+    }
+
+    public function testEndTemplateWithoutAnOpenTemplateReturnsFalse(): void
+    {
+        $pdf = $this->templatePdf();
+        $margins = $pdf->getMargins();
+        $pdf->setXY(30, 40);
+
+        $this->assertFalse($pdf->endTemplate());
+        $this->assertSame(30.0, $pdf->GetX());
+        $this->assertSame(40.0, $pdf->GetY());
+        $this->assertSame($margins, $pdf->getMargins());
+    }
+
+    public function testEndTemplateRestoresTheEngineCellSettings(): void
+    {
+        $pdf = $this->templatePdf();
+        $pdf->setCellPaddings(1, 1, 1, 1);
+        $pdf->setCellMargins(0, 0, 0, 0);
+        $accessor = new \ReflectionMethod($pdf, 'engine');
+        $engine = $accessor->invoke($pdf);
+        $this->assertInstanceOf(\Com\Tecnick\Pdf\Tcpdf::class, $engine);
+        $defcell = new \ReflectionProperty(\Com\Tecnick\Pdf\Base::class, 'defcell');
+        $rtl = new \ReflectionProperty(\Com\Tecnick\Pdf\Base::class, 'rtl');
+        $cell = $defcell->getValue($engine);
+
+        $pdf->startTemplate(50, 20);
+        $pdf->setCellPaddings(5, 5, 5, 5);
+        $pdf->setCellMargins(3, 3, 3, 3);
+        $pdf->setRTL(true);
+        $pdf->endTemplate();
+
+        $this->assertSame($cell, $defcell->getValue($engine));
+        $this->assertFalse($rtl->getValue($engine));
+        $this->assertFalse($pdf->getRTL());
+    }
 }
