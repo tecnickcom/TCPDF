@@ -8683,7 +8683,7 @@ class TCPDF
      */
     protected function inColumnMode(): bool
     {
-        return $this->docstate === 2 && count($this->engine()->page->getPage()['region']) > 1;
+        return $this->docstate === 2 && $this->xobjtid === '' && count($this->engine()->page->getPage()['region']) > 1;
     }
 
     public function setEqualColumns($_numcols = 0, $_width = 0, $_y = null)
