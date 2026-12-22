@@ -1559,11 +1559,6 @@ class TCPDF
      */
     protected function applyHtmlTextShadow(int $pid, int $start): void
     {
-        $shadow = $this->engineShadow();
-        if ($shadow === null) {
-            return;
-        }
-
         $eng = $this->engine();
         $prop = new \ReflectionProperty(\Com\Tecnick\Pdf\Page\Page::class, 'page');
         $pages = $prop->getValue($eng->page);
@@ -1577,10 +1572,32 @@ class TCPDF
             $chunks[] = is_string($chunk) ? $chunk : '';
         }
 
-        $rendered = implode('', $chunks);
+        $layer = $this->getTextShadowLayer(implode('', $chunks));
+        if ($layer === '') {
+            return;
+        }
+
+        // Paint the shadow layer beneath the rendered chunks.
+        array_splice($content, $start, 0, [$layer]);
+        $pages[$pid]['content'] = $content;
+        $prop->setValue($eng->page, $pages);
+    }
+
+    /**
+     * Shadow layer of the text objects in the rendered content, or an empty
+     * string when the shadow is off or there is no text.
+     */
+    protected function getTextShadowLayer(string $rendered): string
+    {
+        $shadow = $this->engineShadow();
+        if ($shadow === null) {
+            return '';
+        }
+
+        $eng = $this->engine();
         $blocks = [];
         if (preg_match_all('/BT .*? ET/s', $rendered, $blocks) === 0) {
-            return;
+            return '';
         }
 
         $text = implode("\n", $blocks[0] ?? []);
@@ -1601,12 +1618,7 @@ class TCPDF
         $layer .= $eng->graph->getAlpha($shadow['opacity'], $shadow['mode'], $shadow['opacity']);
         $layer .= $eng->color->getPdfFillColor($shadow['color']);
         $layer .= $text . "\n";
-        $layer .= $eng->graph->getStopTransform();
-
-        // Paint the shadow layer beneath the rendered chunks.
-        array_splice($content, $start, 0, [$layer]);
-        $pages[$pid]['content'] = $content;
-        $prop->setValue($eng->page, $pages);
+        return $layer . $eng->graph->getStopTransform();
     }
 
     /**
