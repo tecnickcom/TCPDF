@@ -817,4 +817,125 @@ class TcpdfTemplateTest extends TcpdfTestCase
         // 4 x 0.944 em at 12 pt in helvetica; courier bold 30 would give 72 pt.
         $this->assertEqualsWithDelta(45.3, $box['xmax'] - $box['xmin'], 0.5);
     }
+
+    public function testScaledButtonInATemplateKeepsItsAppearanceSize(): void
+    {
+        $pdf = $this->templatePdf();
+        $tid = (string) $pdf->startTemplate(60, 10);
+        $pdf->Button('ring', 40, 8, 'Ring', 'print()', [], [], 0, 0);
+        $pdf->endTemplate();
+        $pdf->printTemplate($tid, 20, 30, 120);
+        $raw = $this->raw($pdf);
+
+        $widgets = $this->annotations($pdf, $raw);
+        $this->assertCount(1, $widgets);
+        $this->assertRect($widgets[0] ?? null, [20.0, 30.0, 80.0, 16.0]);
+        $ap = [];
+        $this->assertSame(1, preg_match('/\/AP << \/N ([0-9]+) 0 R/', $widgets[0]['dict'] ?? '', $ap));
+        $ptmm = 72.0 / 25.4;
+        $this->assertStringContainsString(
+            sprintf('/BBox [0 0 %F %F]', 40 * $ptmm, 8 * $ptmm),
+            $this->getObject($raw, (int) ($ap[1] ?? 0))['dict'],
+        );
+    }
+
+    public function testCheckBoxesSharingANameShowTheCheckedState(): void
+    {
+        $pdf = $this->templatePdf();
+        $pdf->CheckBox('lamp', 5, false, [], [], 'amber', 20, 30);
+        $pdf->CheckBox('lamp', 5, true, [], [], 'amber', 40, 30);
+        $raw = $this->raw($pdf);
+
+        $parent = [];
+        $this->assertSame(1, preg_match('/<< \/FT \/Btn \/T \(lamp\) \/Kids \[[^\]]*\]([^\n]*)>>/', $raw, $parent));
+        $this->assertStringContainsString('/V /Yes', $parent[1] ?? '');
+        $this->assertStringContainsString('/Opt [', $parent[1]);
+        $widgets = $this->annotations($pdf, $raw);
+        $this->assertCount(2, $widgets);
+        foreach ($widgets as $widget) {
+            $this->assertStringContainsString('/AS /Yes', $widget['dict']);
+        }
+    }
+
+    public function testHtmlCheckBoxesSharingANameAreSeparateFields(): void
+    {
+        $pdf = $this->templatePdf();
+        $pdf->writeHTML(
+            '<form><input type="checkbox" name="topping" value="olive" /> olive'
+            . ' <input type="checkbox" name="topping" value="basil" checked="checked" /> basil</form>',
+        );
+        $raw = $this->raw($pdf);
+
+        $this->assertSame(1, substr_count($raw, '/T (topping)'));
+        $this->assertSame(1, substr_count($raw, '/T (topping_2)'));
+        $this->assertStringNotContainsString('/Kids [', implode('', array_column(
+            $this->annotations($pdf, $raw),
+            'dict',
+        )));
+        $this->assertSame(0, preg_match('/\/FT \/Btn \/T \(topping\) \/Kids/', $raw));
+    }
+
+    public function testButtonCrossingTheTemplateEdgesShowsItsVisiblePart(): void
+    {
+        $pdf = $this->templatePdf();
+        $tid = (string) $pdf->startTemplate(60, 20);
+        $pdf->Button('edge', 30, 10, 'Edge', 'print()', [], [], -10, 12);
+        $pdf->endTemplate();
+        $pdf->printTemplate($tid, 20, 30);
+        $raw = $this->raw($pdf);
+
+        $widgets = $this->annotations($pdf, $raw);
+        $this->assertCount(1, $widgets);
+        $this->assertRect($widgets[0] ?? null, [20.0, 42.0, 20.0, 8.0]);
+        $ap = [];
+        $this->assertSame(1, preg_match('/\/AP << \/N ([0-9]+) 0 R/', $widgets[0]['dict'] ?? '', $ap));
+        $ptmm = 72.0 / 25.4;
+        $this->assertStringContainsString(
+            vsprintf('/BBox [%F %F %F %F]', [10 * $ptmm, 2 * $ptmm, 30 * $ptmm, 10 * $ptmm]),
+            $this->getObject($raw, (int) ($ap[1] ?? 0))['dict'],
+        );
+    }
+
+    public function testHtmlControlsGetUnusedFieldNames(): void
+    {
+        $pdf = $this->templatePdf();
+        $pdf->writeHTML(
+            '<form><input type="text" name="memo" value="first" /> <input type="text" name="memo" value="second" />'
+            . ' <input type="text" name="memo_2" value="third" /> <input type="checkbox" name="tint" value="teal" />'
+            . ' <input type="radio" name="tint" value="rose" /> <input type="radio" name="tint" value="sand" /></form>',
+        );
+        $raw = $this->raw($pdf);
+
+        foreach (['memo', 'memo_2', 'memo_2_2', 'tint', 'tint_2'] as $name) {
+            $this->assertSame(1, substr_count($raw, '/T (' . $name . ')'), $name);
+        }
+    }
+
+    public function testRadioButtonsWithTheDefaultValueStayExclusive(): void
+    {
+        $pdf = $this->templatePdf();
+        foreach ([20, 30, 40] as $posx) {
+            $pdf->RadioButton('lane', 5, [], [], 'On', false, $posx, 30);
+        }
+
+        $raw = $this->raw($pdf);
+
+        $this->assertSame(1, preg_match('/\/Ff 49152 \/T \(lane\)/', $raw));
+    }
+
+    public function testCheckBoxesSharingANameWithDifferentValuesAreDistinct(): void
+    {
+        $pdf = $this->templatePdf();
+        $pdf->CheckBox('mood', 5, false, [], [], 'calm', 20, 30);
+        $pdf->CheckBox('mood', 5, true, [], [], 'brisk', 40, 30);
+        $raw = $this->raw($pdf);
+
+        $parent = [];
+        $this->assertSame(1, preg_match('/<< \/FT \/Btn \/T \(mood\) \/Kids \[[^\]]*\]([^\n]*)>>/', $raw, $parent));
+        $this->assertStringContainsString('/V /1', $parent[1] ?? '');
+        $widgets = $this->annotations($pdf, $raw);
+        $this->assertCount(2, $widgets);
+        $this->assertStringContainsString('/AS /Off', $widgets[0]['dict'] ?? '');
+        $this->assertStringContainsString('/AS /1', $widgets[1]['dict'] ?? '');
+    }
 }
