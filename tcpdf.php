@@ -7667,9 +7667,14 @@ class TCPDF
         $contentstart = $this->pageContentCount($startpid - 1);
         $cell = $this->htmlnopadding ? \Com\Tecnick\Pdf\Tcpdf::ZEROCELL : null;
         $bboxid = $this->facadeEngine()->getLastBBoxId();
-        $eng->addHTMLCell($html, $cellx, $posy, $width, (float) $_h, $cell, $styles);
+        if ($this->xobjtid !== '') {
+            $out = $eng->getHTMLCell($html, $cellx, $posy, $width, (float) $_h, $cell, $styles);
+            $this->emitToPage($this->getTextShadowLayer($out) . $out);
+        } else {
+            $eng->addHTMLCell($html, $cellx, $posy, $width, (float) $_h, $cell, $styles);
+        }
 
-        if ($this->textshadow['enabled']) {
+        if ($this->textshadow['enabled'] && $this->xobjtid === '') {
             // First page: only the chunks appended by this call; pages
             // created by the flow shadow their full content.
             $this->applyHtmlTextShadow($startpid - 1, $contentstart);
