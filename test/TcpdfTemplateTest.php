@@ -484,6 +484,31 @@ class TcpdfTemplateTest extends TcpdfTestCase
         $this->assertSame($margins, $pdf->getMargins());
     }
 
+    public function testPrintTemplateClosesTheOpenTemplate(): void
+    {
+        $pdf = $this->templatePdf();
+        $tid = (string) $pdf->startTemplate(40, 20);
+        $pdf->Rect(0, 0, 40, 20);
+        $pdf->printTemplate($tid, 20, 30);
+        $raw = $this->raw($pdf);
+
+        $this->assertFalse($pdf->endTemplate());
+        $this->assertEqualsWithDelta([60.0, 50.0], [$pdf->getImageRBX(), $pdf->getImageRBY()], 0.001);
+        $this->assertStringContainsString('/' . $tid . ' Do', $this->pageStreams($raw)[0] ?? '');
+        $this->assertStringNotContainsString('/' . $tid . ' Do', $this->getTemplateObject($raw, $tid)['stream']);
+    }
+
+    public function testPrintTemplateIgnoresAnUnknownTemplate(): void
+    {
+        $pdf = $this->templatePdf();
+        $pdf->setXY(30, 40);
+        $pdf->printTemplate('XT999', 20, 30);
+        $raw = $this->raw($pdf);
+
+        $this->assertEqualsWithDelta([30.0, 40.0], [$pdf->GetX(), $pdf->GetY()], 0.001);
+        $this->assertStringNotContainsString('XT999', $raw);
+    }
+
     public function testEndTemplateRestoresTheEngineCellSettings(): void
     {
         $pdf = $this->templatePdf();
@@ -505,5 +530,98 @@ class TcpdfTemplateTest extends TcpdfTestCase
         $this->assertSame($cell, $defcell->getValue($engine));
         $this->assertFalse($rtl->getValue($engine));
         $this->assertFalse($pdf->getRTL());
+    }
+
+    public function testPrintTemplateIgnoresTheCellMargins(): void
+    {
+        $pdf = $this->templatePdf();
+        $tid = (string) $pdf->startTemplate(40, 20);
+        $pdf->Cell(0, 5, 'X', 1, 1, '', false, self::LINK);
+        $pdf->endTemplate();
+        $pdf->setCellMargins(5, 5, 5, 5);
+        $pdf->printTemplate($tid, 20, 30);
+        $raw = $this->raw($pdf);
+
+        $this->assertEqualsWithDelta([60.0, 50.0], [$pdf->getImageRBX(), $pdf->getImageRBY()], 0.001);
+        $ctm = [];
+        $this->assertSame(1, preg_match(
+            '/1\.0+ 0\.0+ 0\.0+ 1\.0+ ([0-9.]+) ([0-9.]+) cm\n\/' . $tid . ' Do/',
+            $this->pageStreams($raw)[0] ?? '',
+            $ctm,
+        ));
+        $ptmm = 72.0 / 25.4;
+        $this->assertEqualsWithDelta(
+            [20.0 * $ptmm, (297.0 - 50.0) * $ptmm],
+            [(float) ($ctm[1] ?? 0), (float) ($ctm[2] ?? 0)],
+            0.01,
+        );
+        $link = $this->annotations($pdf, $raw)[0] ?? null;
+        $this->assertNotNull($link);
+        $this->assertEqualsWithDelta([20.0, 30.0], [$link['x'], $link['y']], 0.01);
+    }
+
+    public function testPrintTemplateAlignMovesTheCursor(): void
+    {
+        $pdf = $this->templatePdf();
+        $tid = (string) $pdf->startTemplate(40, 20);
+        $pdf->endTemplate();
+        $expected = [
+            'T' => [60.0, 30.0],
+            'M' => [60.0, 40.0],
+            'B' => [60.0, 50.0],
+            'N' => [10.0, 50.0],
+            '' => [15.0, 25.0],
+        ];
+        foreach ($expected as $align => $cursor) {
+            $pdf->setXY(15, 25);
+            $pdf->printTemplate($tid, 20, 30, 0, 0, $align);
+            $this->assertEqualsWithDelta($cursor, [$pdf->GetX(), $pdf->GetY()], 0.001, 'align ' . $align);
+        }
+    }
+
+    public function testPrintTemplatePalignAndFitOnPage(): void
+    {
+        $pdf = $this->templatePdf();
+        $tid = (string) $pdf->startTemplate(40, 20);
+        $pdf->endTemplate();
+        $wide = (string) $pdf->startTemplate(300, 100);
+        $pdf->endTemplate();
+
+        foreach (['L' => 10.0, 'C' => 85.0, 'R' => 160.0] as $palign => $left) {
+            $pdf->printTemplate($tid, 50, 30, 0, 0, '', $palign);
+            $this->assertEqualsWithDelta($left + 40.0, $pdf->getImageRBX(), 0.001, 'palign ' . $palign);
+        }
+
+        $pdf->printTemplate($wide, 10, 60, 300, 100, '', '', true);
+        $this->assertEqualsWithDelta(200.0, $pdf->getImageRBX(), 0.001);
+        $this->assertEqualsWithDelta(60.0 + ((100.0 * 190.0) / 300.0), $pdf->getImageRBY(), 0.001);
+    }
+
+    public function testPrintTemplateWithExplicitYMovesToTheNextPage(): void
+    {
+        $pdf = $this->templatePdf();
+        $tid = (string) $pdf->startTemplate(40, 50);
+        $pdf->endTemplate();
+        $pdf->printTemplate($tid, 20, 260);
+
+        $this->assertSame(2, $pdf->getNumPages());
+        $this->assertSame(2, $pdf->getPage());
+        $this->assertEqualsWithDelta(60.0, $pdf->getImageRBY(), 0.001);
+    }
+
+    public function testPrintTemplateKeepsTheAspectRatio(): void
+    {
+        $pdf = $this->templatePdf();
+        $tid = (string) $pdf->startTemplate(40, 20);
+        $pdf->endTemplate();
+        $wide = (string) $pdf->startTemplate(400, 100);
+        $pdf->endTemplate();
+
+        $pdf->printTemplate($tid, 20, 30, 80);
+        $this->assertEqualsWithDelta([100.0, 70.0], [$pdf->getImageRBX(), $pdf->getImageRBY()], 0.001);
+        $pdf->printTemplate($tid, 20, 100, 0, 10);
+        $this->assertEqualsWithDelta([40.0, 110.0], [$pdf->getImageRBX(), $pdf->getImageRBY()], 0.001);
+        $pdf->printTemplate($wide, 10, 150);
+        $this->assertEqualsWithDelta([200.0, 197.5], [$pdf->getImageRBX(), $pdf->getImageRBY()], 0.001);
     }
 }
