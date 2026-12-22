@@ -12,7 +12,7 @@ require_once __DIR__ . '/TcpdfTestCase.php';
 
 class TcpdfHtmlFlowTest extends TcpdfTestCase
 {
-    private const TABLE = '<table border="1"><tr><td>cell</td></tr></table>';
+    private const string TABLE = '<table border="1"><tr><td>cell</td></tr></table>';
 
     /**
      * Create an A4 document with 10mm margins and a 10pt font.

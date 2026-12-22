@@ -41,7 +41,7 @@ Please report them privately to [info@tecnick.com](mailto:info@tecnick.com).
 
 ### Requirements
 
-- PHP **>= 8.2** with the `curl` extension
+- PHP **>= 8.3** with the `curl` extension
 - [Composer](https://getcomposer.org/) v2
 - `make`, `git`
 

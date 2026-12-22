@@ -12,7 +12,7 @@ require_once __DIR__ . '/TcpdfTestCase.php';
 
 class TcpdfPageBreakTest extends TcpdfTestCase
 {
-    private const IMAGE = __DIR__ . '/../examples/images/logo_example.png';
+    private const string IMAGE = __DIR__ . '/../examples/images/logo_example.png';
 
     /**
      * Create a LETTER document with 20mm margins and an 11pt font.
@@ -203,6 +203,7 @@ class TcpdfPageBreakTest extends TcpdfTestCase
         $pdf = new class('P', 'mm', 'LETTER', true, 'UTF-8', false) extends TCPDF {
             public int $calls = 0;
 
+            #[\Override]
             public function AcceptPageBreak()
             {
                 ++$this->calls;
@@ -277,6 +278,7 @@ class TcpdfPageBreakTest extends TcpdfTestCase
     public function testImageIsNotMovedWhenAcceptPageBreakRefuses(): void
     {
         $pdf = new class('P', 'mm', 'LETTER') extends TCPDF {
+            #[\Override]
             public function AcceptPageBreak()
             {
                 return false;
@@ -296,6 +298,7 @@ class TcpdfPageBreakTest extends TcpdfTestCase
     public function testImageInTheHeaderAddsNoPage(): void
     {
         $pdf = new class('P', 'mm', 'LETTER') extends TCPDF {
+            #[\Override]
             public function Header()
             {
                 $this->Image(__DIR__ . '/../examples/images/logo_example.png', 20, 250, 50, 50);

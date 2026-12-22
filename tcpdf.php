@@ -2,7 +2,7 @@
 
 //============================================================+
 // File name    : tcpdf.php
-// Version      : 7.0.35
+// Version      : 7.1.0
 // Author       : Nicola Asuni - Tecnick.com LTD - www.tecnick.com - info@tecnick.com
 // License      : GNU-LGPL v3 (https://www.gnu.org/copyleft/lesser.html)
 // Copyright (C): 2002-2026 Nicola Asuni - Tecnick.com LTD
@@ -15,7 +15,7 @@
  * See: https://tcpdf.org
  * @package com.tecnick.tcpdf
  * @author Nicola Asuni
- * @version 7.0.35
+ * @version 7.1.0
  */
 
 // TCPDF configuration
@@ -9550,6 +9550,7 @@ class TCPDF_ENGINE extends \Com\Tecnick\Pdf\Tcpdf
      */
     public ?\Closure $htmltagcallhook = null;
 
+    #[\Override]
     protected function isAllowedHTMLTcpdfMethod(string $method): bool
     {
         return $this->htmltagallowhook instanceof \Closure && ($this->htmltagallowhook)($method);
@@ -9560,6 +9561,7 @@ class TCPDF_ENGINE extends \Com\Tecnick\Pdf\Tcpdf
      *
      * @return ?THTMLTcpdfObject
      */
+    #[\Override]
     protected function getHTMLTcpdfTagObject(string $method, array $params): ?array
     {
         if (!$this->htmltagobjecthook instanceof \Closure) {
@@ -9578,6 +9580,7 @@ class TCPDF_ENGINE extends \Com\Tecnick\Pdf\Tcpdf
     /**
      * @param array<int, mixed> $params
      */
+    #[\Override]
     protected function runHTMLTcpdfTagCall(string $method, array $params, float $posx, float $posy): string
     {
         if (!$this->htmltagcallhook instanceof \Closure) {
@@ -9587,6 +9590,7 @@ class TCPDF_ENGINE extends \Com\Tecnick\Pdf\Tcpdf
         return ($this->htmltagcallhook)($method, $params, $posx, $posy);
     }
 
+    #[\Override]
     public function setPageContext(int $pid = -1): void
     {
         $this->anchorPageRegionsToContentTop($pid);
@@ -9704,6 +9708,7 @@ class TCPDF_ENGINE extends \Com\Tecnick\Pdf\Tcpdf
      *
      * @param TBBox $box Cell bounding box in user units.
      */
+    #[\Override]
     protected function pushCellBBox(array $box): void
     {
         parent::pushCellBBox($box);

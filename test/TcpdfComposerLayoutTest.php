@@ -19,6 +19,7 @@ class TcpdfComposerLayoutTest extends TcpdfTestCase
     private string $scratch = '';
 
     /** @throws \Random\RandomException */
+    #[\Override]
     protected function setUp(): void
     {
         $root = dirname(__DIR__);
@@ -37,6 +38,7 @@ class TcpdfComposerLayoutTest extends TcpdfTestCase
         file_put_contents($this->scratch . '/public/run.php', self::script());
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         if ($this->scratch !== '' && is_dir($this->scratch)) {

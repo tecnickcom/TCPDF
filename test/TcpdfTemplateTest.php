@@ -13,7 +13,7 @@ require_once __DIR__ . '/TcpdfHtmlTagTestPdf.php';
 
 class TcpdfTemplateTest extends TcpdfTestCase
 {
-    private const LINK = 'https://tcpdf.org/';
+    private const string LINK = 'https://tcpdf.org/';
 
     /**
      * Document with one page, helvetica 12 and 10 mm margins (20 mm bottom).
@@ -848,8 +848,9 @@ class TcpdfTemplateTest extends TcpdfTestCase
 
         $parent = [];
         $this->assertSame(1, preg_match('/<< \/FT \/Btn \/T \(lamp\) \/Kids \[[^\]]*\]([^\n]*)>>/', $raw, $parent));
-        $this->assertStringContainsString('/V /Yes', $parent[1] ?? '');
-        $this->assertStringContainsString('/Opt [', $parent[1] ?? '');
+        $parentDict = $parent[1] ?? '';
+        $this->assertStringContainsString('/V /Yes', $parentDict);
+        $this->assertStringContainsString('/Opt [', $parentDict);
         $widgets = $this->annotations($pdf, $raw);
         $this->assertCount(2, $widgets);
         foreach ($widgets as $widget) {

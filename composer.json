@@ -27,14 +27,14 @@
         }
     ],
     "require": {
-        "php": ">=8.2",
+        "php": ">=8.3",
         "ext-curl": "*",
-        "tecnickcom/tc-lib-pdf": "~8.94.0"
+        "tecnickcom/tc-lib-pdf": "~8.95.0"
     },
     "require-dev": {
-        "carthage-software/mago": "1.67.0",
+        "carthage-software/mago": "1.68.0",
         "pdepend/pdepend": "~3.1.0",
-        "phpunit/phpunit": "~11.5.58 || ~12.5.50 || ~13.5.4"
+        "phpunit/phpunit": "~12.5.50 || ~13.5.4"
     },
     "suggest": {
         "ext-gd": "Enables additional image handling in some workflows.",

@@ -70,12 +70,14 @@ class TcpdfHeaderFooterTest extends TcpdfTestCase
     public function testCustomHeaderSubclassIsInvoked(): void
     {
         $pdf = new class('P', 'mm', 'A4', true, 'UTF-8', false) extends TCPDF {
+            #[\Override]
             public function Header()
             {
                 $this->setFont('helvetica', 'B', 9);
                 $this->Cell(0, 6, 'CUSTOM-HEADER-MARK', 0, 1, 'C');
             }
 
+            #[\Override]
             public function Footer()
             {
                 $this->setFont('helvetica', '', 8);
@@ -94,6 +96,7 @@ class TcpdfHeaderFooterTest extends TcpdfTestCase
     public function testHtmlFooterBelowBottomMarginStaysOnItsPage(): void
     {
         $pdf = new class('P', 'mm', 'A4', true, 'UTF-8', false) extends TCPDF {
+            #[\Override]
             public function Footer()
             {
                 $this->writeHTML('HTMLFOOTER' . $this->PageNo() . ' <em>test</em>');

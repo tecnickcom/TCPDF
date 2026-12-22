@@ -22,12 +22,14 @@ class TcpdfOutputFileTest extends TestCase
     private string $dir = '';
 
     /** @throws \Random\RandomException */
+    #[\Override]
     protected function setUp(): void
     {
         $this->dir = sys_get_temp_dir() . '/tcpdf-out-' . bin2hex(random_bytes(6));
         mkdir($this->dir);
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         if ($this->dir === '' || !is_dir($this->dir)) {

@@ -128,6 +128,7 @@ class TcpdfCellTest extends TcpdfTestCase
     public function testMultiCellFrameIgnoresTheHeaderCells(): void
     {
         $pdf = new class('P', 'mm', 'A4', true, 'UTF-8', false) extends TCPDF {
+            #[\Override]
             public function Header(): void
             {
                 $this->SetFont('helvetica', '', 8);

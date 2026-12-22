@@ -10,6 +10,7 @@ declare(strict_types=1);
  */
 class TcpdfHtmlTagTestPdf extends TCPDF
 {
+    #[\Override]
     protected function htmlTagAllowed(string $method): bool
     {
         return in_array($method, ['write1DBarcode', 'write2DBarcode', 'Rect', 'SetDrawColor'], true);

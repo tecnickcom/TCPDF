@@ -22,6 +22,7 @@ class TcpdfFileSandboxTest extends TcpdfTestCase
     private string $localdir = '';
 
     /** @throws \Random\RandomException */
+    #[\Override]
     protected function setUp(): void
     {
         $suffix = bin2hex(random_bytes(6));
@@ -35,6 +36,7 @@ class TcpdfFileSandboxTest extends TcpdfTestCase
         }
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         foreach ([$this->tempdir, $this->localdir] as $dir) {
@@ -176,6 +178,7 @@ class TcpdfFileSandboxTest extends TcpdfTestCase
             /**
              * @return array<int, string>
              */
+            #[\Override]
             protected function fileAllowedPaths(): array
             {
                 $temp = realpath(sys_get_temp_dir());
