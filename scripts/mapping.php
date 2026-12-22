@@ -515,7 +515,7 @@ const TCPDF_METHOD_MAP = [
         'forms',
         'JavaScript::addInternalLink',
         'adapter',
-        'one engine link per facade token, created at first use',
+        'one engine internal link per facade token, created at first use',
     ],
     'setLink' => ['forms', 'JavaScript::setInternalLink', 'adapter', 'also moves the links already drawn'],
     'Link' => ['forms', 'JavaScript::setLink', 'adapter', ''],
@@ -596,10 +596,23 @@ const TCPDF_METHOD_MAP = [
         'toc',
         'JavaScript::newXObjectTemplate',
         'adapter',
-        'facade routes content and registers fonts/images/extgstates in the XObject resources; page breaks suppressed inside templates',
+        'template coordinate space: origin at 0, 0, no margins, page size is the template size; default size is the'
+            . ' page region; $group supported; one level (returns false when a template is open); page breaks suppressed'
+            . ' inside templates',
     ],
-    'endTemplate' => ['toc', 'JavaScript::exitXObjectTemplate', 'adapter', ''],
-    'printTemplate' => ['toc', 'JavaScript::getXObjectTemplate', 'adapter', ''],
+    'endTemplate' => [
+        'toc',
+        'JavaScript::exitXObjectTemplate',
+        'adapter',
+        'restores the cursor, the margins and the graphic state',
+    ],
+    'printTemplate' => [
+        'toc',
+        'JavaScript::getXObjectTemplate',
+        'adapter',
+        '$align, $palign and $fitonpage supported, aspect ratio kept, automatic break; annotations added at each'
+            . ' placement; a closed template can be printed inside an open one',
+    ],
     'getPageRegions' => ['toc', 'Page regions', 'shim', ''],
     'setPageRegions' => [
         'toc',
