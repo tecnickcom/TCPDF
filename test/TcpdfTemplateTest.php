@@ -849,7 +849,7 @@ class TcpdfTemplateTest extends TcpdfTestCase
         $parent = [];
         $this->assertSame(1, preg_match('/<< \/FT \/Btn \/T \(lamp\) \/Kids \[[^\]]*\]([^\n]*)>>/', $raw, $parent));
         $this->assertStringContainsString('/V /Yes', $parent[1] ?? '');
-        $this->assertStringContainsString('/Opt [', $parent[1]);
+        $this->assertStringContainsString('/Opt [', $parent[1] ?? '');
         $widgets = $this->annotations($pdf, $raw);
         $this->assertCount(2, $widgets);
         foreach ($widgets as $widget) {
