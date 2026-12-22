@@ -5,8 +5,7 @@ declare(strict_types=1);
 /**
  * Example smoke runner for the TCPDF compatibility facade.
  *
- * Executes the example scripts headless and applies the "Runs Successfully"
- * criteria from PLAN_WRAPPER.md:
+ * Executes the example scripts headless and applies these pass criteria:
  *   1. exit code 0 and no PHP warnings/notices/deprecations on stderr;
  *   2. the produced PDF is non-empty and parses (pdfinfo).
  *
@@ -26,7 +25,7 @@ error_reporting(E_ALL);
 
 /**
  * Examples expected to fail under the declared breaking changes
- * (see "Breaking Changes" in PLAN_WRAPPER.md): name => reason.
+ * (see "Breaking Changes" in README.md): name => reason.
  */
 const TCPDF_SMOKE_XFAIL = [];
 

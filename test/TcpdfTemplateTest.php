@@ -703,8 +703,41 @@ class TcpdfTemplateTest extends TcpdfTestCase
         $this->assertEqualsWithDelta([100.0, 70.0], [$pdf->getImageRBX(), $pdf->getImageRBY()], 0.001);
         $pdf->printTemplate($tid, 20, 100, 0, 10);
         $this->assertEqualsWithDelta([40.0, 110.0], [$pdf->getImageRBX(), $pdf->getImageRBY()], 0.001);
-        $pdf->printTemplate($wide, 10, 150);
+        $pdf->printTemplate($wide, 10, 150, 0, 0, '', '', true);
         $this->assertEqualsWithDelta([200.0, 197.5], [$pdf->getImageRBX(), $pdf->getImageRBY()], 0.001);
+    }
+
+    public function testPrintTemplateWithNoSizeKeepsTheTemplateSize(): void
+    {
+        $pdf = $this->templatePdf();
+        $wide = (string) $pdf->startTemplate(400, 100);
+        $pdf->endTemplate();
+
+        $pdf->printTemplate($wide, 10, 150);
+
+        $this->assertSame(1, $pdf->getNumPages());
+        $this->assertEqualsWithDelta([410.0, 250.0], [$pdf->getImageRBX(), $pdf->getImageRBY()], 0.001);
+        $this->assertMatchesRegularExpression(
+            '/1\.000000 0\.000000 0\.000000 1\.000000 [0-9.]+ [0-9.]+ cm\n\/' . $wide . ' Do/',
+            $this->pageStreams($this->raw($pdf))[0] ?? '',
+        );
+    }
+
+    public function testPageSizedTemplateWithNoSizeCoversThePage(): void
+    {
+        $pdf = $this->templatePdf();
+        $tid = (string) $pdf->startTemplate($pdf->getPageWidth(), $pdf->getPageHeight());
+        $pdf->Rect(0, 0, $pdf->getPageWidth(), $pdf->getPageHeight(), 'F', [], [230, 230, 255]);
+        $pdf->endTemplate();
+
+        $pdf->printTemplate($tid, 0, 0);
+
+        $this->assertSame(1, $pdf->getNumPages());
+        $this->assertEqualsWithDelta([210.0, 297.0], [$pdf->getImageRBX(), $pdf->getImageRBY()], 0.001);
+        $this->assertMatchesRegularExpression(
+            '/1\.000000 0\.000000 0\.000000 1\.000000 0\.000000 -?0\.000000 cm\n\/' . $tid . ' Do/',
+            $this->pageStreams($this->raw($pdf))[0] ?? '',
+        );
     }
 
     public function testBarcodeTagInATemplateKeepsTheTemplateState(): void
@@ -802,6 +835,31 @@ class TcpdfTemplateTest extends TcpdfTestCase
         $pdf->Cell(0, 10, 'page cell', 0, 1);
         $this->assertSame(1, $pdf->getNumPages());
         $this->assertEqualsWithDelta(260.0, $pdf->GetY(), 0.001);
+    }
+
+    public function testTemplateInsideATemplateIsPrintedAtItsSize(): void
+    {
+        $pdf = $this->templatePdf();
+        $posx = $pdf->GetX();
+        $pdf->Write(0, 'A simple test');
+        $pdf->startTemplate(100, 100);
+        $pdf->SetTextColor(255, 0, 0);
+        $pdf->Write(0, 'A simple test');
+        $inner = (string) $pdf->endTemplate();
+        $pdf->startTemplate(200, 200);
+        $pdf->printTemplate($inner);
+        $outer = (string) $pdf->endTemplate();
+        $posy = $pdf->GetY();
+        $pdf->printTemplate($outer, $posx);
+        $raw = $this->raw($pdf);
+
+        $this->assertEqualsWithDelta([$posx + 200.0, $posy + 200.0], [$pdf->getImageRBX(), $pdf->getImageRBY()], 0.001);
+        $scale = '1\.000000 0\.000000 0\.000000 1\.000000 [0-9.]+ [0-9.]+ cm\n\/';
+        $this->assertMatchesRegularExpression('/' . $scale . $outer . ' Do/', $this->pageStreams($raw)[0] ?? '');
+        $this->assertMatchesRegularExpression(
+            '/' . $scale . $inner . ' Do/',
+            $this->getTemplateObject($raw, $outer)['stream'],
+        );
     }
 
     public function testTemplateTextKeepsItsFontAfterAFontChange(): void

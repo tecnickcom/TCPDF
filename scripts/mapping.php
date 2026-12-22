@@ -610,8 +610,9 @@ const TCPDF_METHOD_MAP = [
         'toc',
         'JavaScript::getXObjectTemplate',
         'adapter',
-        '$align, $palign and $fitonpage supported, aspect ratio kept, automatic break; annotations added at each'
-            . ' placement; a closed template can be printed inside an open one',
+        '$align, $palign and $fitonpage supported, aspect ratio kept, automatic break; no size means the'
+            . ' template size, scaled down only with $fitonpage; annotations added at each placement; a closed'
+            . ' template can be printed inside an open one',
     ],
     'getPageRegions' => ['toc', 'Page regions', 'shim', ''],
     'setPageRegions' => [
