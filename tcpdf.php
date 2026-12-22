@@ -38,6 +38,42 @@ require_once dirname(__FILE__) . '/tcpdf_autoconfig.php';
  * @phpstan-import-type StyleDataOpt from \Com\Tecnick\Pdf\Graph\Style
  * @phpstan-import-type TAnnotOpts from \Com\Tecnick\Pdf\Base
  * @phpstan-import-type THTMLTcpdfObject from \Com\Tecnick\Pdf\HTML
+ *
+ * @phpstan-type TTemplateState array{
+ *     posx: float,
+ *     posy: float,
+ *     lasth: float,
+ *     lmargin: float,
+ *     rmargin: float,
+ *     tmargin: float,
+ *     bmargin: float,
+ *     orig_lmargin: float,
+ *     orig_rmargin: float,
+ *     cellpadding: array{L: float, T: float, R: float, B: float},
+ *     cellmargin: array{L: float, T: float, R: float, B: float},
+ *     cellheightratio: float,
+ *     fontfamily: string,
+ *     fontstyle: string,
+ *     fontdecor: array{U: bool, D: bool, O: bool},
+ *     fontsizept: float,
+ *     fontmetric: array<string, mixed>,
+ *     fontspacing: float,
+ *     fontstretching: float,
+ *     textcolorspec: string,
+ *     drawcolorspec: string,
+ *     fillcolorspec: string,
+ *     textcolorlegacy: array<int|float>,
+ *     drawcolorlegacy: array<int|float>,
+ *     fillcolorlegacy: array<int|float>,
+ *     linewidth: float,
+ *     linestyle: StyleDataOpt,
+ *     rtlmode: bool,
+ *     tmprtl: mixed,
+ *     textrendermode: array{stroke: float, fill: bool, clip: bool},
+ *     textshadow: array{enabled: bool, depth_w: int|float, depth_h: int|float, color: mixed, opacity: int|float, blend_mode: string},
+ *     alpha: array{CA: float, ca: float, BM: string, AIS: bool},
+ *     overprint: array{OP: bool, op: bool, OPM: int},
+ * }
  */
 class TCPDF
 {
@@ -301,6 +337,15 @@ class TCPDF
 
     /** Height of the currently open XObject template in user units. */
     protected float $xobjheight = 0.0;
+
+    /** Width of the currently open XObject template in user units. */
+    protected float $xobjwidth = 0.0;
+
+    /**
+     * @var list<array{tid: string, w: float, h: float, saved: TTemplateState}> Open XObject templates,
+     *      outermost first, each with the facade state saved when it was opened.
+     */
+    protected array $xobjframes = [];
 
     /** @var list<string> Output capture buffers of emitToPage(): the last one receives the content. */
     protected array $emitcapture = [];
@@ -2437,6 +2482,10 @@ class TCPDF
             return $size[0] / $this->kratio;
         }
 
+        if ($_pagenum === null && $this->xobjtid !== '') {
+            return $this->xobjwidth;
+        }
+
         $pid = $_pagenum === null ? -1 : (int) $_pagenum - 1;
         $page = $this->engine()->page->getPage($pid);
         return $page['width'];
@@ -2457,6 +2506,10 @@ class TCPDF
                 $this->curorientation,
             );
             return $size[1] / $this->kratio;
+        }
+
+        if ($_pagenum === null && $this->xobjtid !== '') {
+            return $this->xobjheight;
         }
 
         $pid = $_pagenum === null ? -1 : (int) $_pagenum - 1;
@@ -8161,11 +8214,11 @@ class TCPDF
                 return null;
             }
 
-            $tid = (string) $this->startTemplate($boxw, $boxh);
+            $tid = $this->openTemplate($boxw, $boxh);
             try {
                 $this->callFacadeMethod($method, $params);
             } finally {
-                $this->endTemplate();
+                $this->closeTemplate();
             }
         } finally {
             [$this->posx, $this->posy, $this->rtlmode, $this->xobjtid, $this->xobjheight] = $saved;
@@ -8964,23 +9017,18 @@ class TCPDF
             return false;
         }
 
-        $width = (float) $_w > 0 ? (float) $_w : $this->getPageWidth();
-        $height = (float) $_h > 0 ? (float) $_h : $this->getPageHeight();
-        $this->xobjtid = $this->engine()->newXObjectTemplate($width, $height);
-        $this->xobjheight = $height;
-        return $this->xobjtid;
+        if ($this->xobjframes !== []) {
+            return false;
+        }
+
+        return $this->openTemplate(max(0.0, (float) $_w), max(0.0, (float) $_h));
     }
 
     public function endTemplate()
     {
-        if ($this->xobjtid === '') {
-            return false;
-        }
+        $tid = $this->closeTemplate();
 
-        $tid = $this->xobjtid;
-        $this->xobjtid = '';
-        $this->engine()->exitXObjectTemplate();
-        return $tid;
+        return $tid === '' ? false : $tid;
     }
 
     public function printTemplate(
@@ -9008,6 +9056,186 @@ class TCPDF
             'T',
             $this->halignToEngine($_align),
         ));
+    }
+
+    /**
+     * Open an XObject template and move the cursor and the margins into its
+     * coordinate space: origin at its top-left corner, no margins.
+     *
+     * @param float $width Width in user units (0 = page region width).
+     * @param float $height Height in user units (0 = page region height).
+     * @param ?array{CS: string, I: bool, K: bool} $group Transparency group.
+     *
+     * @return string Template ID.
+     */
+    protected function openTemplate(float $width, float $height, ?array $group = null): string
+    {
+        $eng = $this->engine();
+        $region = $eng->page->getRegion();
+        $width = $width > 0.0 ? $width : $region['RW'];
+        $height = $height > 0.0 ? $height : $region['RH'];
+        $saved = $this->getTemplateState();
+        $tid = $eng->newXObjectTemplate($width, $height, $group);
+        $this->xobjframes[] = ['tid' => $tid, 'w' => $width, 'h' => $height, 'saved' => $saved];
+        $this->xobjtid = $tid;
+        $this->xobjwidth = $width;
+        $this->xobjheight = $height;
+        $this->posx = 0.0;
+        $this->posy = 0.0;
+        $this->lmargin = 0.0;
+        $this->rmargin = 0.0;
+        $this->tmargin = 0.0;
+        $this->bmargin = 0.0;
+        $this->orig_lmargin = 0.0;
+        $this->orig_rmargin = 0.0;
+        return $tid;
+    }
+
+    /**
+     * Close the innermost open XObject template and restore the state saved
+     * when it was opened. The font is selected again in the enclosing content
+     * when it changed inside the template.
+     *
+     * @return string Template ID, or an empty string when no template is open.
+     */
+    protected function closeTemplate(): string
+    {
+        $frame = array_pop($this->xobjframes);
+        if ($frame === null) {
+            return '';
+        }
+
+        $this->engine()->exitXObjectTemplate();
+        $top = end($this->xobjframes);
+        $this->xobjtid = $top === false ? '' : $top['tid'];
+        $this->xobjwidth = $top === false ? 0.0 : $top['w'];
+        $this->xobjheight = $top === false ? 0.0 : $top['h'];
+        $font = $this->getTemplateFontState();
+        $this->setTemplateState($frame['saved']);
+
+        if ($font !== $this->getTemplateFontState()) {
+            $this->setFont($this->fontfamily, $this->getFontStyle(), $this->fontsizept);
+        }
+
+        return $frame['tid'];
+    }
+
+    /**
+     * Facade state saved by openTemplate(): cursor, margins, cell settings,
+     * font, colors, line style, direction, text rendering and transparency.
+     *
+     * @return TTemplateState
+     */
+    protected function getTemplateState(): array
+    {
+        return [
+            'posx' => $this->posx,
+            'posy' => $this->posy,
+            'lasth' => $this->lasth,
+            'lmargin' => $this->lmargin,
+            'rmargin' => $this->rmargin,
+            'tmargin' => $this->tmargin,
+            'bmargin' => $this->bmargin,
+            'orig_lmargin' => $this->orig_lmargin,
+            'orig_rmargin' => $this->orig_rmargin,
+            'cellpadding' => $this->cellpadding,
+            'cellmargin' => $this->cellmargin,
+            'cellheightratio' => $this->cellheightratio,
+            'fontfamily' => $this->fontfamily,
+            'fontstyle' => $this->fontstyle,
+            'fontdecor' => $this->fontdecor,
+            'fontsizept' => $this->fontsizept,
+            'fontmetric' => $this->fontmetric,
+            'fontspacing' => $this->fontspacing,
+            'fontstretching' => $this->fontstretching,
+            'textcolorspec' => $this->textcolorspec,
+            'drawcolorspec' => $this->drawcolorspec,
+            'fillcolorspec' => $this->fillcolorspec,
+            'textcolorlegacy' => $this->textcolorlegacy,
+            'drawcolorlegacy' => $this->drawcolorlegacy,
+            'fillcolorlegacy' => $this->fillcolorlegacy,
+            'linewidth' => $this->linewidth,
+            'linestyle' => $this->linestyle,
+            'rtlmode' => $this->rtlmode,
+            'tmprtl' => $this->tmprtl,
+            'textrendermode' => $this->textrendermode,
+            'textshadow' => $this->textshadow,
+            'alpha' => $this->alpha,
+            'overprint' => $this->overprint,
+        ];
+    }
+
+    /**
+     * Restore the facade state saved by openTemplate(), and the engine cell
+     * padding, cell margins and direction.
+     *
+     * @param TTemplateState $state
+     */
+    protected function setTemplateState(array $state): void
+    {
+        $this->posx = $state['posx'];
+        $this->posy = $state['posy'];
+        $this->lasth = $state['lasth'];
+        $this->lmargin = $state['lmargin'];
+        $this->rmargin = $state['rmargin'];
+        $this->tmargin = $state['tmargin'];
+        $this->bmargin = $state['bmargin'];
+        $this->orig_lmargin = $state['orig_lmargin'];
+        $this->orig_rmargin = $state['orig_rmargin'];
+        $this->cellpadding = $state['cellpadding'];
+        $this->cellmargin = $state['cellmargin'];
+        $this->cellheightratio = $state['cellheightratio'];
+        $this->fontfamily = $state['fontfamily'];
+        $this->fontstyle = $state['fontstyle'];
+        $this->fontdecor = $state['fontdecor'];
+        $this->fontsizept = $state['fontsizept'];
+        $this->fontmetric = $state['fontmetric'];
+        $this->fontspacing = $state['fontspacing'];
+        $this->fontstretching = $state['fontstretching'];
+        $this->textcolorspec = $state['textcolorspec'];
+        $this->drawcolorspec = $state['drawcolorspec'];
+        $this->fillcolorspec = $state['fillcolorspec'];
+        $this->textcolorlegacy = $state['textcolorlegacy'];
+        $this->drawcolorlegacy = $state['drawcolorlegacy'];
+        $this->fillcolorlegacy = $state['fillcolorlegacy'];
+        $this->linewidth = $state['linewidth'];
+        $this->linestyle = $state['linestyle'];
+        $this->rtlmode = $state['rtlmode'];
+        $this->tmprtl = $state['tmprtl'];
+        $this->textrendermode = $state['textrendermode'];
+        $this->textshadow = $state['textshadow'];
+        $this->alpha = $state['alpha'];
+        $this->overprint = $state['overprint'];
+        $eng = $this->engine();
+        $eng->setDefaultCellPadding(
+            $this->cellpadding['T'],
+            $this->cellpadding['R'],
+            $this->cellpadding['B'],
+            $this->cellpadding['L'],
+        );
+        $eng->setDefaultCellMargin(
+            $this->cellmargin['T'],
+            $this->cellmargin['R'],
+            $this->cellmargin['B'],
+            $this->cellmargin['L'],
+        );
+        $eng->setRTL($this->rtlmode);
+    }
+
+    /**
+     * Font settings compared by closeTemplate().
+     *
+     * @return array{0: string, 1: string, 2: float, 3: float, 4: float}
+     */
+    protected function getTemplateFontState(): array
+    {
+        return [
+            $this->fontfamily,
+            $this->getFontStyle(),
+            $this->fontsizept,
+            $this->fontspacing,
+            $this->fontstretching,
+        ];
     }
 
     public function setFontStretching($_perc = 100)
