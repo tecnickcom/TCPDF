@@ -9058,17 +9058,30 @@ class TCPDF
             return;
         }
 
+        $tid = (string) $_id;
+        if (count($this->xobjframes) === 1 && $tid === $this->xobjtid) {
+            $this->closeTemplate();
+        }
+
+        $eng = $this->engine();
+        [$width, $height] = $eng->getXObjectTemplateSize($tid, (float) $_w, (float) $_h);
+        if ($width <= 0.0 || $height <= 0.0) {
+            return;
+        }
+
         $posx = $_x === null || (string) $_x === '' ? $this->posx : (float) $_x;
         $posy = $_y === null || (string) $_y === '' ? $this->posy : (float) $_y;
-        $this->emitToPage($this->engine()->getXObjectTemplate(
-            (string) $_id,
+        [$posx, $posy, $width, $height] = $this->placeImageBlock(
             $posx,
             $posy,
-            (float) $_w,
-            (float) $_h,
-            'T',
-            $this->halignToEngine($_align),
-        ));
+            0.0,
+            $width,
+            $height,
+            (string) $_palign,
+            (bool) $_fitonpage,
+        );
+        $this->emitToPage($eng->getXObjectTemplate($tid, $posx, $posy, $width, $height, 'T', 'L'));
+        $this->finishImageBlock($posx, $posy, $width, $height, 0, '', (string) $_align);
     }
 
     /**
