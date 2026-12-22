@@ -9021,7 +9021,20 @@ class TCPDF
             return false;
         }
 
-        return $this->openTemplate(max(0.0, (float) $_w), max(0.0, (float) $_h));
+        $group = null;
+        if ($_group === true || is_array($_group)) {
+            $opt = is_array($_group) ? $_group : [];
+            $colorspace = $opt['CS'] ?? null;
+            $group = [
+                'CS' => in_array($colorspace, ['DeviceGray', 'DeviceRGB', 'DeviceCMYK'], true)
+                    ? $colorspace
+                    : 'DeviceRGB',
+                'I' => (bool) ($opt['I'] ?? false),
+                'K' => (bool) ($opt['K'] ?? false),
+            ];
+        }
+
+        return $this->openTemplate(max(0.0, (float) $_w), max(0.0, (float) $_h), $group);
     }
 
     public function endTemplate()
