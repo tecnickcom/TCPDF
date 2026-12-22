@@ -29,7 +29,7 @@
     "require": {
         "php": ">=8.2",
         "ext-curl": "*",
-        "tecnickcom/tc-lib-pdf": "~8.93.3"
+        "tecnickcom/tc-lib-pdf": "~8.94.0"
     },
     "require-dev": {
         "carthage-software/mago": "1.67.0",
