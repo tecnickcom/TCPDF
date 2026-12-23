@@ -705,8 +705,6 @@ class TCPDF
             ));
         }
 
-        // @mago-expect analysis:redundant-comparison
-        // @mago-expect analysis:redundant-logical-operation
         if (defined('K_MAX_REMOTE_SIZE') && (int) K_MAX_REMOTE_SIZE > 0) {
             $options['maxRemoteSize'] = (int) K_MAX_REMOTE_SIZE;
         }

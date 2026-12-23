@@ -18,7 +18,14 @@ TCPDF 7.x is a compatibility facade: the public TCPDF API is preserved, and PDF 
 
 Do not open a public GitHub issue for security vulnerabilities.
 
-For TCPDF **7.x**, report privately through [GitHub private vulnerability reporting](https://github.com/tecnickcom/TCPDF/security/advisories/new) or to [info@tecnick.com](mailto:info@tecnick.com). Include the TCPDF version, the PHP version, and a minimal reproduction script.
+For TCPDF **7.x**, report privately through [GitHub private vulnerability reporting](https://github.com/tecnickcom/TCPDF/security/advisories/new) (preferred) or by email to [info@tecnick.com](mailto:info@tecnick.com). Include the TCPDF version, the PHP version, and a minimal reproduction script.
+
+> [!IMPORTANT]
+> Please describe the problem, not the solution.
+>
+> Patches, diffs, and proposed code included in vulnerability reports cannot be used: unsolicited code cannot be merged without a signed CLA, and reading it prevents the change from being implemented independently.
+>
+> Pull requests are restricted to project collaborators and require a signed CLA, so please keep reports focused on the behaviour you observed.
 
 Because rendering is delegated, many defects reported against 7.x originate in the `tc-lib-*` libraries. Such reports are handled in the corresponding upstream repository, and the advisory is issued there.
 
