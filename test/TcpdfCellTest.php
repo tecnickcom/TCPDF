@@ -615,6 +615,24 @@ class TcpdfCellTest extends TcpdfTestCase
         }
     }
 
+    #[\PHPUnit\Framework\Attributes\DataProvider('borderModeProvider')]
+    public function testCellTextKeepsThePaddingInEveryBorderMode(string $mode): void
+    {
+        $pdf = $this->newPdf();
+        $pdf->setFont('helvetica', '', 9);
+        $pdf->setCellPaddings(4, 0, 4, 0);
+        $pdf->AddPage();
+        $border = ['LTRB' => ['width' => 1], 'mode' => $mode];
+        $pdf->setXY(50, 50);
+        $pdf->Cell(40, 8, 'left', $border, 0, 'L');
+        $pdf->setXY(50, 70);
+        $pdf->Cell(40, 8, 'right', $border, 0, 'R');
+
+        $topt = 72 / 25.4;
+        $this->assertEqualsWithDelta(54 * $topt, $this->wordBox($pdf, 'left')['xmin'], 0.1);
+        $this->assertEqualsWithDelta(86 * $topt, $this->wordBox($pdf, 'right')['xmax'], 0.1);
+    }
+
     /**
      * Path construction and painting operators of a content stream.
      */

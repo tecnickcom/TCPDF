@@ -1805,6 +1805,28 @@ class TCPDF
     }
 
     /**
+     * Engine cell definition with the current cell margins and the given
+     * padding.
+     *
+     * @param array{T: float, R: float, B: float, L: float} $padding Cell padding in user units.
+     * @param float $borderpos Border position (engine BORDERPOS_* value).
+     *
+     * @return array{margin: array{T: float, R: float, B: float, L: float}, padding: array{T: float, R: float, B: float, L: float}, borderpos: float}
+     */
+    protected function engineCell(array $padding, float $borderpos = \Com\Tecnick\Pdf\Tcpdf::BORDERPOS_DEFAULT): array
+    {
+        $eng = $this->engine();
+        $cell = \Com\Tecnick\Pdf\Tcpdf::ZEROCELL;
+        $cell['borderpos'] = $borderpos;
+        foreach (['T', 'R', 'B', 'L'] as $side) {
+            $cell['margin'][$side] = $eng->toPoints($this->cellmargin[$side]);
+            $cell['padding'][$side] = $eng->toPoints($padding[$side]);
+        }
+
+        return $cell;
+    }
+
+    /**
      * PDF code for a stretched cell text run (legacy Cell stretch modes).
      *
      * Modes 1/2 scale the glyphs horizontally (via a CTM transform around
@@ -1843,12 +1865,6 @@ class TCPDF
         $naturalbox = max($rawwidth, $textw) + $padl + $padr;
         $boxx = $this->rtlmode ? $cellx + $width - $naturalbox : $cellx;
 
-        $cell = \Com\Tecnick\Pdf\Tcpdf::ZEROCELL;
-        foreach (['T', 'R', 'B', 'L'] as $side) {
-            $cell['margin'][$side] = $eng->toPoints($this->cellmargin[$side]);
-            $cell['padding'][$side] = $eng->toPoints($padding[$side]);
-        }
-
         $text = $this->cellTextRun(
             $txt,
             $boxx,
@@ -1856,7 +1872,7 @@ class TCPDF
             $height,
             $valign,
             $this->rtlmode ? 'R' : 'L',
-            $cell,
+            $this->engineCell($padding),
             $shadow,
         );
         $eng->font->popLastFont();
@@ -3706,8 +3722,7 @@ class TCPDF
         // default position keeps the byte-identical null-cell path.
         $engcell = null;
         if ($borderpos !== \Com\Tecnick\Pdf\Tcpdf::BORDERPOS_DEFAULT) {
-            $engcell = \Com\Tecnick\Pdf\Tcpdf::ZEROCELL;
-            $engcell['borderpos'] = $borderpos;
+            $engcell = $this->engineCell($this->cellpadding, $borderpos);
         }
 
         // Legacy stretch modes: 1 scale / 3 space when the text exceeds the
