@@ -3704,7 +3704,11 @@ class TCPDF
             $stretchchars = (int) $this->GetNumChars($txt);
             $stretchtextw = (($stretchraw + ($this->fontspacing * $stretchchars)) * $this->fontstretching) / 100;
             $stretchavail = $width - $this->cellpadding['L'] - $this->cellpadding['R'];
-            if ($stretchtextw <= 0 || $stretchmode !== 2 && $stretchmode !== 4 && $stretchtextw <= $stretchavail) {
+            if (
+                $stretchtextw <= 0
+                || $stretchavail <= 0
+                || $stretchmode !== 2 && $stretchmode !== 4 && $stretchtextw <= $stretchavail
+            ) {
                 $stretchmode = 0;
             }
         }

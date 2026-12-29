@@ -564,6 +564,23 @@ class TcpdfCellTest extends TcpdfTestCase
         $this->assertSame('0.000000 1.000000 0.000000 RG', $this->colorAtText($pdf, 'after', 'RG'));
     }
 
+    #[\PHPUnit\Framework\Attributes\DataProvider('stretchModeProvider')]
+    public function testStretchIsIgnoredWithoutRoomForTheText(int $stretch): void
+    {
+        foreach ([1.0, 2.0] as $width) {
+            $pdf = $this->newPdf();
+            $pdf->setFont('helvetica', '', 9);
+            $pdf->AddPage();
+            $border = ['LTRB' => ['width' => $width], 'mode' => 'int'];
+            $pdf->Cell(2, 8, 'text', $border, 1, 'L', true, '', $stretch);
+
+            $content = implode("\n", $this->pageContents($pdf));
+            $this->assertStringContainsString('(text) Tj', $content);
+            $this->assertStringNotContainsString(' cm', $content);
+            $this->assertStringNotContainsString(' Tc', $content);
+        }
+    }
+
     /**
      * Last color operator ('rg' or 'RG') in effect where a text is shown,
      * following the q/Q graphics state stack.
