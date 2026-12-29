@@ -1,3 +1,13 @@
+7.1.5 (2026-12-29)
+	- Fixed Cell() drawing stretched text in the background color when $fill is true.
+	- Fixed the border color and line width of empty and stretched cells being applied to the text drawn after the box.
+	- Fixed the border position ('ext' and 'int' modes) being ignored in empty and stretched cells.
+	- Fixed Cell() ignoring the cell padding and margins with an 'ext' or 'int' border.
+	- Fixed the box of empty and stretched cells, and the Cell() link area, ignoring the cell margins.
+	- Fixed the cell margins of the page body moving the header and footer.
+
+*************************************************
+
 7.1.4 (2026-12-29)
 	- Announced the end of life of TCPDF on 2027-12-31 in favor of `tecnickcom/tc-lib-pdf`. Until then, 7.x receives only security and critical compatibility fixes; 6.x and earlier are already unsupported.
 	- After that date the package will be marked as abandoned on Packagist: Composer will show a warning and `composer audit` will fail by default.
