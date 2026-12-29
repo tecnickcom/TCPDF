@@ -1,3 +1,48 @@
+7.1.4 (2026-12-29)
+	- Announced the end of life of TCPDF on 2027-12-31 in favor of `tecnickcom/tc-lib-pdf`. Until then, 7.x receives only security and critical compatibility fixes; 6.x and earlier are already unsupported.
+	- After that date the package will be marked as abandoned on Packagist: Composer will show a warning and `composer audit` will fail by default.
+	- Marked the TCPDF class as @deprecated: static analysis tools may report its usage. There is no runtime change.
+
+*************************************************
+
+7.1.1 (2026-12-22)
+	- Fixed printTemplate() without a size: it uses the template size, scaled down only with $fitonpage.
+	- Requires `tecnickcom/tc-lib-pdf` ~8.95.1.
+
+*************************************************
+
+7.1.0 (2026-12-22)
+	- Dropped support for PHP 8.2: PHP 8.3 or later is required.
+	- Requires `tecnickcom/tc-lib-pdf` ~8.95.0.
+
+*************************************************
+
+7.0.35 (2026-12-22)
+	- Fixed setLink() not moving the links already drawn.
+	- Fixed templates using the page coordinates: a template has its own coordinate space, with the origin at its top-left corner and no margins. endTemplate() restores the cursor, margins, font, colors and graphic state.
+	- Fixed column mode being active inside templates.
+	- Fixed the writeHTML() text shadow not being drawn inside templates.
+	- Added support for the $group parameter (transparency group) of startTemplate().
+	- Added support for the $align, $palign and $fitonpage parameters and the automatic page break in printTemplate().
+	- Requires `tecnickcom/tc-lib-pdf` ~8.94.0.
+
+*************************************************
+
+7.0.33 (2026-12-13)
+	- Fixed Image(), ImageSVG() and barcodes crossing the bottom margin: they move to the next column or page with an explicit or implicit ordinate (#891).
+	- Fixed the cursor position after writeHTML() and writeHTMLCell(): trailing line breaks, table padding and borders, fixed heights and block spacing are counted (#892, #893).
+	- Fixed writeHTML() with $ln = false dropping the next block: the next writeHTML() continues the line.
+	- Fixed the $fitonpage parameter of Image() and the $align, $palign, $border and $fitonpage parameters of ImageSVG() being ignored.
+	- Documented the CSS vertical spacing rules in README.md.
+
+*************************************************
+
+7.0.26 (2026-11-28)
+	- Fixed setStartingPageNumber() not being applied to the viewer page labels, the printed page number and total aliases, and the TOC page numbers: a starting number above 1 labels the first page with decimal numbers from that value unless it already has a label.
+	- Requires `tecnickcom/tc-lib-pdf` ^8.86.
+
+*************************************************
+
 7.0.23 (2026-11-15)
 	- Fixed PDF/A documents and setSRGBmode(true) failing with "Unable to read sRGB.icc.z file" when TCPDF is installed as a Composer dependency and neither the working directory nor the script directory contains vendor/ (#889): the engine reads its bundled sRGB profile through a file helper limited to that file, so the local file allowlist does not need to cover it.
 	- Fixed a custom K_PATH_FONTS hiding the tc-lib font assets: fonts missing from K_PATH_FONTS are loaded from the tc-lib-pdf-font package directories, read through a file helper limited to those directories. A font in K_PATH_FONTS takes precedence.

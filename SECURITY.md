@@ -2,17 +2,19 @@
 
 This policy covers the `tecnickcom/tcpdf` package.
 
-**The entire TCPDF package is deprecated.** The maintained successor is [tc-lib-pdf](https://github.com/tecnickcom/tc-lib-pdf), and every TCPDF version should be treated as a migration source, not a destination.
+**The entire TCPDF package is deprecated and reaches end of life on 31 December 2027.** The maintained successor is [tc-lib-pdf](https://github.com/tecnickcom/tc-lib-pdf), and every TCPDF version should be treated as a migration source, not a destination.
 
 TCPDF 7.x is a compatibility facade: the public TCPDF API is preserved, and PDF generation is delegated to `tc-lib-pdf`. TCPDF 6.x and earlier are the legacy monolithic engine.
 
 ## Supported Versions
 
-| Version | Security fixes | Notes |
-|---|---|---|
-| 7.x | ⚠️ Maintenance only | Deprecated; security and critical compatibility fixes only, no new features |
-| 6.x | ❌ No | Deprecated and unmaintained; no security fixes |
-| < 6.x | ❌ No | End of life |
+| Version | Security fixes | End of support | Notes |
+|---|---|---|---|
+| 7.x | ⚠️ Maintenance only | 31 December 2027 | Deprecated; security and critical compatibility fixes only, no new features |
+| 6.x | ❌ No | Ended | Deprecated and unmaintained; no security fixes |
+| < 6.x | ❌ No | Ended | End of life |
+
+After 31 December 2027, no TCPDF version receives security fixes, and vulnerability reports for this package are no longer accepted.
 
 ## Reporting a Vulnerability
 
@@ -62,7 +64,7 @@ The table below describes structural exposure in 6.x. It is not an inventory of 
 
 Migrate to [tc-lib-pdf](https://github.com/tecnickcom/tc-lib-pdf).
 
-Where an immediate migration is not feasible, upgrading to TCPDF 7.x is an interim step: it keeps the same public API and restores a supported security channel, but 7.x is itself deprecated and is not an end state.
+Where an immediate migration is not feasible, upgrading to TCPDF 7.x is an interim step: it keeps the same public API and restores a supported security channel, but 7.x is itself deprecated, reaches end of life on 31 December 2027, and is not an end state.
 
 Until the upgrade is complete, treat every TCPDF 6.x deployment as an accepted risk:
 
@@ -73,7 +75,7 @@ Until the upgrade is complete, treat every TCPDF 6.x deployment as an accepted r
 
 ## Hardening TCPDF 7.x
 
-TCPDF 7.x is deprecated and receives security fixes only. The mitigations above are defaults, not guarantees. While migration to `tc-lib-pdf` is pending, and in particular when rendering untrusted input:
+TCPDF 7.x is deprecated and receives only security and critical compatibility fixes until 31 December 2027. The mitigations above are defaults, not guarantees. While migration to `tc-lib-pdf` is pending, and in particular when rendering untrusted input:
 
 - Leave `K_ALLOWED_HOSTS` empty unless remote resources are required, and list exact host names when they are.
 - Keep `K_ALLOWED_PATHS` as narrow as the deployment allows, and lower `K_MAX_REMOTE_SIZE` to the expected asset size. Do not list the system temp directory when rendering untrusted markup.

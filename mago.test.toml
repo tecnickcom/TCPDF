@@ -49,8 +49,10 @@ plugins = []
 # returns `mixed`, which the tests immediately narrow with explicit type
 # assertions (assertIsString/assertIsArray/...). The assignment-site
 # warning is noise for that pattern.
+# The tests exercise the TCPDF class, which is marked as deprecated.
 ignore = [
 	"mixed-assignment",
+	"deprecated-class",
 ]
 find-unused-definitions = true
 find-unused-expressions = true

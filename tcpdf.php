@@ -2,7 +2,7 @@
 
 //============================================================+
 // File name    : tcpdf.php
-// Version      : 7.1.3
+// Version      : 7.1.4
 // Author       : Nicola Asuni - Tecnick.com LTD - www.tecnick.com - info@tecnick.com
 // License      : GNU-LGPL v3 (https://www.gnu.org/copyleft/lesser.html)
 // Copyright (C): 2002-2026 Nicola Asuni - Tecnick.com LTD
@@ -15,7 +15,7 @@
  * See: https://tcpdf.org
  * @package com.tecnick.tcpdf
  * @author Nicola Asuni
- * @version 7.1.3
+ * @version 7.1.4
  */
 
 // TCPDF configuration
@@ -34,6 +34,8 @@ require_once dirname(__FILE__) . '/tcpdf_autoconfig.php';
  *
  * See: https://tcpdf.org
  * @package com.tecnick.tcpdf
+ *
+ * @deprecated End of life on 2027-12-31. Use tecnickcom/tc-lib-pdf instead.
  *
  * @phpstan-import-type StyleDataOpt from \Com\Tecnick\Pdf\Graph\Style
  * @phpstan-import-type TAnnotOpts from \Com\Tecnick\Pdf\Base

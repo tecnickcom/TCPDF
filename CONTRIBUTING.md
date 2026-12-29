@@ -1,10 +1,10 @@
 # Contributing to TCPDF
 
-Thank you for your interest in contributing to **TCPDF**. TCPDF is a mature, widely deployed PDF engine for PHP that is now in **maintenance mode**: it receives bug fixes and security fixes, but no new features. For new projects, please use [tc-lib-pdf](https://github.com/tecnickcom/tc-lib-pdf), the modern replacement.
+Thank you for your interest in contributing to **TCPDF**. TCPDF is a mature, widely deployed PDF engine for PHP that reaches **end of life on 31 December 2027**. Until then, 7.x receives only security and critical compatibility fixes, and no new features. For new projects, please use [tc-lib-pdf](https://github.com/tecnickcom/tc-lib-pdf), the modern replacement.
 
 Please take a moment to read this guide before opening an issue or pull request.
 
-> **Pull requests are restricted to project collaborators.** If you are not a collaborator, please [open an issue](https://github.com/tecnickcom/TCPDF/issues) instead of a pull request, describing the bug or feature in detail. A maintainer will review it and take it from there.
+> **Pull requests are restricted to project collaborators.** If you are not a collaborator, please [open an issue](https://github.com/tecnickcom/TCPDF/issues) instead of a pull request, describing the bug in detail. A maintainer will review it and take it from there.
 
 ---
 
@@ -105,7 +105,7 @@ Collaborators preparing a fix:
 
 ## Proposing a New Feature
 
-TCPDF is in maintenance mode and **no longer accepts new features**: only bug fixes and security fixes are merged.
+TCPDF reaches end of life on 31 December 2027 and **no longer accepts new features**: only security and critical compatibility fixes are merged until then.
 
 If you need new functionality, please use or contribute to [tc-lib-pdf](https://github.com/tecnickcom/tc-lib-pdf), the modern replacement. If you are unsure whether a change qualifies as a fix, [open an issue](https://github.com/tecnickcom/TCPDF/issues/new) and ask before writing any code.
 

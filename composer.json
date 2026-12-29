@@ -1,7 +1,7 @@
 {
     "name": "tecnickcom/tcpdf",
     "type": "library",
-    "description": "Deprecated legacy PDF engine for PHP. Use instead tecnickcom/tc-lib-pdf.",
+    "description": "Deprecated: end of life on 2027-12-31. Use tecnickcom/tc-lib-pdf instead.",
     "keywords": [
         "PDF",
         "tcpdf",

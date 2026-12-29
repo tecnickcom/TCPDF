@@ -1,13 +1,16 @@
 # TCPDF (DEPRECATED → use [tc-lib-pdf](https://github.com/tecnickcom/tc-lib-pdf))
 
 > [!WARNING]
-> **TCPDF is in maintenance-only mode.** Active development has moved to
-> **[tc-lib-pdf](https://github.com/tecnickcom/tc-lib-pdf)**, its modern, modular successor —
-> new projects should start there.
+> **TCPDF reaches end of life on 31 December 2027.**
+> Until then, 7.x receives only security and critical compatibility fixes.
+> TCPDF 6.x and earlier are already unsupported.
 >
-> TCPDF is still installed 100M+ times across 500+ PHP packages. If your product depends on
-> it, **[sponsor continued maintenance →](https://github.com/sponsors/tecnickcom)** to keep
-> this shared infrastructure secure and patched.
+> After that date there will be no further releases, and the package will be marked as
+> abandoned on Packagist. Existing versions will remain installable, but Composer will show
+> a warning and `composer audit` will fail by default.
+>
+> Migrate to **[tc-lib-pdf](https://github.com/tecnickcom/tc-lib-pdf)**, the modern, modular
+> successor. See the [Deprecation Notice](#deprecation-notice).
 
 [![Sponsor on GitHub](https://img.shields.io/badge/sponsor-github-EA4AAA.svg?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/tecnickcom)
 
@@ -67,16 +70,23 @@ What this means in practice:
 
 ## Deprecation Notice
 
-TCPDF is **deprecated** and in **maintenance-only mode**.
+TCPDF is **deprecated** and reaches **end of life on 31 December 2027**.
+
+| Version | Until 31 December 2027 | After 31 December 2027 |
+|---|---|---|
+| 7.x | Security and critical compatibility fixes only | Unsupported |
+| 6.x and earlier | Unsupported | Unsupported |
 
 Active feature development has moved to [tc-lib-pdf](https://github.com/tecnickcom/tc-lib-pdf), the modern and modular successor.
 
-For new projects, use `tecnickcom/tc-lib-pdf`. This repository remains available for legacy systems and critical compatibility fixes.
+For new projects, use `tecnickcom/tc-lib-pdf`. See [SECURITY.md](SECURITY.md) for the security policy.
 
 ### Migration Path
 
 - New projects: install `tecnickcom/tc-lib-pdf`.
-- Existing TCPDF users: keep TCPDF for current production workloads and migrate in phases.
+- TCPDF 7.x users: migrate to `tecnickcom/tc-lib-pdf` before 31 December 2027.
+- TCPDF 6.x users: migrate to `tecnickcom/tc-lib-pdf`, or upgrade to 7.x as an interim step.
+- Package maintainers: replace the `tecnickcom/tcpdf` requirement with `tecnickcom/tc-lib-pdf` before 31 December 2027.
 - Teams seeking modern architecture, Composer-first design, and stronger type-safety should prioritize `tc-lib-pdf`.
 
 ### Migrating Font Assets

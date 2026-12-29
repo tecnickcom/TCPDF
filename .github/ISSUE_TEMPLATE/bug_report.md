@@ -7,6 +7,13 @@ assignees: ''
 
 ---
 
+> [!WARNING]
+> TCPDF reaches end of life on 31 December 2027. Until then, 7.x receives only security and critical compatibility fixes.
+>
+> TCPDF 6.x and earlier are unsupported: please reproduce the problem with the latest 7.x release.
+>
+> Do not report security vulnerabilities here: follow the [security policy](https://github.com/tecnickcom/TCPDF/blob/main/SECURITY.md).
+
 > [!IMPORTANT]
 > Please describe the problem, not the solution.
 >
