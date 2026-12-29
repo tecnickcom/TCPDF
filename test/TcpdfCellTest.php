@@ -462,7 +462,7 @@ class TcpdfCellTest extends TcpdfTestCase
 
         $raw = (string) $pdf->getPDFData();
         $streams = [];
-        preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $raw, $streams);
+        preg_match_all('/stream\r?\n(.*?)\nendstream/s', $raw, $streams);
         $content = '';
         foreach ($streams[1] ?? [] as $stream) {
             if (!str_starts_with($stream, "\x78")) {
@@ -487,7 +487,7 @@ class TcpdfCellTest extends TcpdfTestCase
     {
         $raw = (string) $pdf->getPDFData();
         $streams = [];
-        preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $raw, $streams);
+        preg_match_all('/stream\r?\n(.*?)\nendstream/s', $raw, $streams);
         $pages = [];
         foreach ($streams[1] ?? [] as $stream) {
             if (!str_starts_with($stream, "\x78")) {
