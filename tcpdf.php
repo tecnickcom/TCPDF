@@ -1703,7 +1703,10 @@ class TCPDF
     }
 
     /**
-     * PDF code for a cell background fill and the requested border sides.
+     * PDF code for a cell background fill and the requested border sides,
+     * enclosed in its own graphics state.
+     *
+     * The cell margins are not applied. The fill color is read from the styles.
      *
      * @param array{T?: StyleDataOpt, R?: StyleDataOpt, B?: StyleDataOpt, L?: StyleDataOpt, all?: StyleDataOpt} $styles
      */
@@ -1713,31 +1716,19 @@ class TCPDF
         float $width,
         float $height,
         array $styles,
-        bool $fill,
     ): string {
         $eng = $this->engine();
-        $out = '';
-        if ($fill) {
-            $out .= $eng->graph->getBasicRect($posx, $posy, $width, $height, 'f', [
-                'lineWidth' => 0.0,
-                'fillColor' => $this->fillcolorspec,
-            ]);
-        }
+        $box = $this->engineMethod('drawCell')->invoke(
+            $eng,
+            $eng->toPoints($posx),
+            $eng->toYPoints($posy),
+            $eng->toPoints($width),
+            $eng->toPoints($height),
+            $styles,
+            \Com\Tecnick\Pdf\Tcpdf::ZEROCELL,
+        );
 
-        $sides = [
-            'T' => [$posx, $posy, $posx + $width, $posy],
-            'R' => [$posx + $width, $posy, $posx + $width, $posy + $height],
-            'B' => [$posx + $width, $posy + $height, $posx, $posy + $height],
-            'L' => [$posx, $posy + $height, $posx, $posy],
-        ];
-        foreach ($sides as $letter => $line) {
-            $sty = $styles[$letter] ?? $styles['all'] ?? null;
-            if (is_array($sty) && isset($sty['lineWidth']) && $sty['lineWidth'] > 0) {
-                $out .= $eng->graph->getLine($line[0], $line[1], $line[2], $line[3], $sty);
-            }
-        }
-
-        return $out;
+        return is_string($box) ? $box : '';
     }
 
     /**
@@ -1762,10 +1753,8 @@ class TCPDF
         int $startpage,
         int $contentstart,
         array $styles,
-        bool $fill,
         ?int $endpage = null,
     ): void {
-        $eng = $this->engine();
         $endpage ??= $this->getPage();
         $breaky = $this->getPageHeight() - $this->bmargin;
         for ($page = $startpage; $page <= $endpage; $page++) {
@@ -1780,7 +1769,7 @@ class TCPDF
                 $segstyles['B'] = ['lineWidth' => 0.0];
             }
 
-            $box = $this->cellBoxOutput($posx, $top, $width, $segbottom - $top, $segstyles, $fill);
+            $box = $this->cellBoxOutput($posx, $top, $width, $segbottom - $top, $segstyles);
             if ($box === '') {
                 continue;
             }
@@ -1788,7 +1777,7 @@ class TCPDF
             $this->insertPageContent(
                 $page - 1,
                 $page === $startpage ? $contentstart : 0,
-                $eng->graph->getStartTransform() . $box . $eng->graph->getStopTransform(),
+                $box,
             );
         }
     }
@@ -3749,7 +3738,7 @@ class TCPDF
         } elseif ($stretchmode > 0 && $txt !== '') {
             // Box and text drawn separately: the border must keep the
             // requested geometry while the text run is scaled or spaced.
-            $out .= $this->cellBoxOutput($cellx, $this->posy, $width, $height, $styles, (bool) $_fill);
+            $out .= $this->cellBoxOutput($cellx, $this->posy, $width, $height, $styles);
             $out .= $this->stretchedCellText(
                 $stretchmode,
                 $txt,
@@ -3789,29 +3778,8 @@ class TCPDF
                 $this->engineShadow(),
             );
         } elseif ($styles !== []) {
-            // Empty text: getTextCell() would return nothing, but the legacy
-            // Cell still draws the background fill and the requested border
-            // sides (and only those: a 'T' border is a single line, not a
-            // rectangle).
-            if ((bool) $_fill) {
-                $out .= $eng->graph->getBasicRect($cellx, $this->posy, $width, $height, 'f', [
-                    'lineWidth' => 0.0,
-                    'fillColor' => $this->fillcolorspec,
-                ]);
-            }
-
-            $sides = [
-                'T' => [$cellx, $this->posy, $cellx + $width, $this->posy],
-                'R' => [$cellx + $width, $this->posy, $cellx + $width, $this->posy + $height],
-                'B' => [$cellx + $width, $this->posy + $height, $cellx, $this->posy + $height],
-                'L' => [$cellx, $this->posy + $height, $cellx, $this->posy],
-            ];
-            foreach ($sides as $letter => $line) {
-                $sty = $styles[$letter] ?? $styles['all'] ?? null;
-                if (is_array($sty) && isset($sty['lineWidth']) && $sty['lineWidth'] > 0) {
-                    $out .= $eng->graph->getLine($line[0], $line[1], $line[2], $line[3], $sty);
-                }
-            }
+            // Empty text: getTextCell() returns nothing, only the box is drawn.
+            $out .= $this->cellBoxOutput($cellx, $this->posy, $width, $height, $styles);
         }
 
         $this->emitToPage($out);
@@ -4108,7 +4076,6 @@ class TCPDF
                 $startpid,
                 $contentstart,
                 $styles,
-                (bool) $_fill,
                 $endpage,
             );
         }
@@ -7755,7 +7722,6 @@ class TCPDF
                 $startpid,
                 $contentstart,
                 $sidestyles,
-                (bool) $_fill,
             );
         }
 

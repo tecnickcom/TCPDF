@@ -510,4 +510,83 @@ class TcpdfCellTest extends TcpdfTestCase
     {
         return (string) preg_replace('/^BT .*$/m', '', $content);
     }
+
+    /**
+     * @return array<string, array{0: int}>
+     */
+    public static function stretchModeProvider(): array
+    {
+        return [
+            'scale if needed' => [1],
+            'force scale' => [2],
+            'space if needed' => [3],
+            'force space' => [4],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('stretchModeProvider')]
+    public function testStretchedTextInFilledCellUsesTheTextColor(int $stretch): void
+    {
+        $pdf = $this->newPdf();
+        $pdf->setFont('helvetica', '', 9);
+        $pdf->AddPage();
+        $pdf->setFillColor(255, 255, 0);
+        $pdf->setTextColor(255, 0, 0);
+        $pdf->Cell(20, 5, 'stretched text wider than the cell', 1, 1, 'L', true, '', $stretch);
+
+        $this->assertSame('1.000000 0.000000 0.000000 rg', $this->colorAtText($pdf, 'stretched', 'rg'));
+    }
+
+    public function testStretchedTextOutlineUsesTheDrawColor(): void
+    {
+        $pdf = $this->newPdf();
+        $pdf->setFont('helvetica', '', 9);
+        $pdf->AddPage();
+        $pdf->setDrawColor(0, 255, 0);
+        $pdf->setTextRenderingMode(0.2, false);
+        $border = ['LTRB' => ['width' => 1, 'color' => [0, 0, 255]]];
+        $pdf->Cell(20, 5, 'stretched text wider than the cell', $border, 1, 'L', false, '', 1);
+
+        $this->assertSame('0.000000 1.000000 0.000000 RG', $this->colorAtText($pdf, 'stretched', 'RG'));
+    }
+
+    public function testEmptyFilledCellKeepsTheGraphicsState(): void
+    {
+        $pdf = $this->newPdf();
+        $pdf->setFont('helvetica', '', 9);
+        $pdf->AddPage();
+        $pdf->setDrawColor(0, 255, 0);
+        $pdf->setTextRenderingMode(0.2, false);
+        $border = ['LTRB' => ['width' => 1, 'color' => [0, 0, 255]]];
+        $pdf->Cell(20, 5, '', $border, 1, 'L', true);
+        $pdf->Cell(20, 5, 'after', 0, 1);
+
+        $this->assertSame('0.000000 1.000000 0.000000 RG', $this->colorAtText($pdf, 'after', 'RG'));
+    }
+
+    /**
+     * Last color operator ('rg' or 'RG') in effect where a text is shown,
+     * following the q/Q graphics state stack.
+     */
+    private function colorAtText(TCPDF $pdf, string $text, string $operator): string
+    {
+        $color = '';
+        $stack = [];
+        $items = [];
+        $pattern = '/\((?:\\\\.|[^\\\\)])*\)|(?:[\d.]+ ){3}(?:rg|RG)\b|(?<![^\s])[qQ](?![^\s])/s';
+        preg_match_all($pattern, implode("\n", $this->pageContents($pdf)), $items);
+        foreach ($items[0] ?? [] as $item) {
+            if ($item === 'q') {
+                $stack[] = $color;
+            } elseif ($item === 'Q') {
+                $color = (string) array_pop($stack);
+            } elseif (str_starts_with($item, '(' . $text)) {
+                return $color;
+            } elseif (str_ends_with($item, ' ' . $operator)) {
+                $color = $item;
+            }
+        }
+
+        $this->fail('text "' . $text . '" must be present');
+    }
 }
