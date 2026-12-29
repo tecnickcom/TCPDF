@@ -1886,7 +1886,7 @@ class TCPDF
             // Glyph scaling anchored at the text start edge: the ambient
             // spacing/stretching apply inside the saved graphics state and
             // the CTM brings the rendered width up to the available width.
-            $anchor = $this->rtlmode ? $cellx + $width - $padr : $cellx + $padl;
+            $anchor = $this->cellmargin['L'] + ($this->rtlmode ? $cellx + $width - $padr : $cellx + $padl);
             return (
                 $basestate
                 . $eng->graph->getStartTransform()
@@ -3714,6 +3714,10 @@ class TCPDF
         $cellposy = $this->posy;
         $this->posy -= $this->cellCalignShift((string) $_calign, (string) $_valign, $height);
 
+        // The engine offsets the text cells by the left and top cell margins.
+        $boxx = $cellx + $this->cellmargin['L'];
+        $boxy = $this->posy + $this->cellmargin['T'];
+
         $styles = $this->stylesFromLegacyBorder($_border, (bool) $_fill);
         $out = $eng->color->getPdfFillColor($this->textcolorspec);
 
@@ -3777,7 +3781,7 @@ class TCPDF
         } elseif ($stretchmode > 0 && $txt !== '') {
             // Box and text drawn separately: the border must keep the
             // requested geometry while the text run is scaled or spaced.
-            $out .= $this->cellBoxOutput($cellx, $this->posy, $width, $height, $styles, $borderpos);
+            $out .= $this->cellBoxOutput($boxx, $boxy, $width, $height, $styles, $borderpos);
             $out .= $this->stretchedCellText(
                 $stretchmode,
                 $txt,
@@ -3819,11 +3823,11 @@ class TCPDF
             );
         } elseif ($styles !== []) {
             // Empty text: getTextCell() returns nothing, only the box is drawn.
-            $out .= $this->cellBoxOutput($cellx, $this->posy, $width, $height, $styles, $borderpos);
+            $out .= $this->cellBoxOutput($boxx, $boxy, $width, $height, $styles, $borderpos);
         }
 
         $this->emitToPage($out);
-        $this->attachLink($_link, $cellx, $this->posy, $width, $height);
+        $this->attachLink($_link, $boxx, $boxy, $width, $height);
 
         $this->posy = $cellposy;
         $this->lasth = $height;

@@ -451,10 +451,17 @@ class TcpdfCellTest extends TcpdfTestCase
     /**
      * Decompressed page content of a document holding one filled cell with
      * a 1 mm border.
+     *
+     * @param array{0: float, 1: float} $margins Left and top cell margins.
      */
-    private function borderedCellContent(string $txt, string $mode = 'ext', int $stretch = 0): string
-    {
+    private function borderedCellContent(
+        string $txt,
+        string $mode = 'ext',
+        int $stretch = 0,
+        array $margins = [0.0, 0.0],
+    ): string {
         $pdf = $this->newPdf();
+        $pdf->setCellMargins($margins[0], $margins[1], 0, 0);
         $pdf->setFont('helvetica', '', 9);
         $pdf->AddPage();
         $pdf->setXY(50, 50);
@@ -631,6 +638,63 @@ class TcpdfCellTest extends TcpdfTestCase
         $topt = 72 / 25.4;
         $this->assertEqualsWithDelta(54 * $topt, $this->wordBox($pdf, 'left')['xmin'], 0.1);
         $this->assertEqualsWithDelta(86 * $topt, $this->wordBox($pdf, 'right')['xmax'], 0.1);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('borderModeProvider')]
+    public function testCellMarginsMoveTheBoxWithTheText(string $mode): void
+    {
+        $margins = [5.0, 2.0];
+        $fits = $this->boxPath($this->borderedCellContent('ab', $mode, 0, $margins));
+
+        $this->assertNotSame($this->boxPath($this->borderedCellContent('ab', $mode)), $fits);
+        foreach ([['', 0], ['stretched text', 0], ['stretched text', 1], ['stretched text', 3]] as [$txt, $stretch]) {
+            $this->assertSame($fits, $this->boxPath($this->borderedCellContent($txt, $mode, $stretch, $margins)));
+        }
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('rtlProvider')]
+    public function testStretchedTextStaysInsideACellWithMargins(bool $rtl): void
+    {
+        $pdf = $this->newPdf();
+        $pdf->setFont('helvetica', '', 9);
+        $pdf->setCellMargins(5, 2, 0, 0);
+        $pdf->AddPage();
+        $pdf->setRTL($rtl);
+        $pdf->setXY($rtl ? $pdf->getPageWidth() - 80 : 50, 50);
+        $pdf->Cell(30, 8, 'stretchedtextwiderthanthecell', 1, 1, '', false, '', 1);
+
+        $box = $this->wordBox($pdf, 'stretchedtextwiderthanthecell');
+        $topt = 72 / 25.4;
+        $this->assertEqualsWithDelta(56 * $topt, $box['xmin'], 0.1);
+        $this->assertEqualsWithDelta(84 * $topt, $box['xmax'], 0.1);
+    }
+
+    /**
+     * @return array<string, array{0: bool}>
+     */
+    public static function rtlProvider(): array
+    {
+        return ['ltr' => [false], 'rtl' => [true]];
+    }
+
+    public function testCellLinkCoversTheCellWithMargins(): void
+    {
+        $pdf = $this->newPdf('P', 'pt');
+        $pdf->setFont('helvetica', '', 9);
+        $pdf->setCellMargins(20, 10, 0, 0);
+        $pdf->AddPage();
+        $pdf->setXY(100, 100);
+        $pdf->Cell(50, 30, 'link', 0, 1, 'L', false, 'https://example.com');
+
+        $rect = [];
+        $this->assertSame(1, preg_match(
+            '/\/Rect \[\s*([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)/',
+            (string) $pdf->getPDFData(),
+            $rect,
+        ));
+        $this->assertEqualsWithDelta(120.0, (float) ($rect[1] ?? 0), 0.01);
+        $this->assertEqualsWithDelta(170.0, (float) ($rect[3] ?? 0), 0.01);
+        $this->assertEqualsWithDelta($pdf->getPageHeight() - 110, (float) ($rect[4] ?? 0), 0.01);
     }
 
     /**
