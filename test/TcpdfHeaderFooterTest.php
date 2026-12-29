@@ -123,4 +123,26 @@ class TcpdfHeaderFooterTest extends TcpdfTestCase
         $box = $this->wordBox($pdf, 'HTMLFOOTER1');
         $this->assertEqualsWithDelta(813.54, $box['ymin'], 3.0);
     }
+
+    public function testBodyCellMarginsDoNotMoveTheHeaderAndFooter(): void
+    {
+        $boxes = [];
+        foreach ([0, 10] as $margin) {
+            $pdf = $this->newPdf();
+            $pdf->setPrintHeader(true);
+            $pdf->setPrintFooter(true);
+            $pdf->setHeaderData('', 0, 'HeaderTitle', 'HeaderString');
+            $pdf->setFont('helvetica', '', 9);
+            $pdf->AddPage();
+            $pdf->setCellMargins($margin, $margin, $margin, $margin);
+            $boxes[] = [
+                $this->wordBox($pdf, 'HeaderTitle'),
+                $this->wordBox($pdf, 'HeaderString'),
+                $this->wordBox($pdf, '1'),
+            ];
+            $this->assertSame((float) $margin, $pdf->getCellMargins()['L']);
+        }
+
+        $this->assertSame($boxes[0], $boxes[1] ?? []);
+    }
 }

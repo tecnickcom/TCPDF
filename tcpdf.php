@@ -2189,6 +2189,7 @@ class TCPDF
             'style' => $this->fontstyle,
             'size' => $this->fontsizept,
             'padding' => $this->cellpadding,
+            'cellmargin' => $this->cellmargin,
             'lmargin' => $this->lmargin,
             'rmargin' => $this->rmargin,
         ];
@@ -2208,6 +2209,7 @@ class TCPDF
             $this->lmargin = $this->orig_lmargin;
             $this->rmargin = $this->orig_rmargin;
             $this->setCellPadding(0);
+            $this->setCellMargins(0, 0, 0, 0);
             // Header/footer rendering starts from the default text state
             // (no spacing, no stretching, no text shadow, default line
             // height). Legacy resets the full graphic state to the document
@@ -2248,6 +2250,12 @@ class TCPDF
         $this->lmargin = $saved['lmargin'];
         $this->rmargin = $saved['rmargin'];
         $this->cellpadding = $saved['padding'];
+        $this->setCellMargins(
+            $saved['cellmargin']['L'],
+            $saved['cellmargin']['T'],
+            $saved['cellmargin']['R'],
+            $saved['cellmargin']['B'],
+        );
         $this->fontspacing = $savedspacing;
         $this->fontstretching = $savedstretching;
         $this->textshadow = $savedshadow;
