@@ -450,15 +450,15 @@ class TcpdfCellTest extends TcpdfTestCase
 
     /**
      * Decompressed page content of a document holding one filled cell with
-     * an external 1 mm border.
+     * a 1 mm border.
      */
-    private function borderedCellContent(string $txt): string
+    private function borderedCellContent(string $txt, string $mode = 'ext', int $stretch = 0): string
     {
         $pdf = $this->newPdf();
         $pdf->setFont('helvetica', '', 9);
         $pdf->AddPage();
         $pdf->setXY(50, 50);
-        $pdf->Cell(10, 5, $txt, ['LTRB' => ['width' => 1], 'mode' => 'ext'], 0, 'L', true);
+        $pdf->Cell(10, 5, $txt, ['LTRB' => ['width' => 1], 'mode' => $mode], 0, 'L', true, '', $stretch);
 
         $raw = (string) $pdf->getPDFData();
         $streams = [];
@@ -564,6 +564,40 @@ class TcpdfCellTest extends TcpdfTestCase
         $this->assertSame('0.000000 1.000000 0.000000 RG', $this->colorAtText($pdf, 'after', 'RG'));
     }
 
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function borderModeProvider(): array
+    {
+        return ['normal' => ['normal'], 'external' => ['ext'], 'internal' => ['int']];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('borderModeProvider')]
+    public function testCellBorderPositionDoesNotDependOnTheText(string $mode): void
+    {
+        $fits = $this->boxPath($this->borderedCellContent('ab', $mode));
+
+        $this->assertNotSame('', $fits);
+        $this->assertSame($fits, $this->boxPath($this->borderedCellContent('stretched text', $mode, 1)));
+        $this->assertSame($fits, $this->boxPath($this->borderedCellContent('stretched text', $mode, 3)));
+        $this->assertSame($fits, $this->boxPath($this->borderedCellContent('', $mode)));
+    }
+
+    public function testStretchedTextStaysInsideAnInternalBorder(): void
+    {
+        $pdf = $this->newPdf();
+        $pdf->setFont('helvetica', '', 9);
+        $pdf->AddPage();
+        $pdf->setXY(50, 50);
+        $border = ['LTRB' => ['width' => 3], 'mode' => 'int'];
+        $pdf->Cell(30, 12, 'stretchedtextwiderthanthecell', $border, 1, 'L', false, '', 1);
+
+        $box = $this->wordBox($pdf, 'stretchedtextwiderthanthecell');
+        $topt = 72 / 25.4;
+        $this->assertEqualsWithDelta(53 * $topt, $box['xmin'], 0.1);
+        $this->assertEqualsWithDelta(77 * $topt, $box['xmax'], 0.1);
+    }
+
     #[\PHPUnit\Framework\Attributes\DataProvider('stretchModeProvider')]
     public function testStretchIsIgnoredWithoutRoomForTheText(int $stretch): void
     {
@@ -579,6 +613,16 @@ class TcpdfCellTest extends TcpdfTestCase
             $this->assertStringNotContainsString(' cm', $content);
             $this->assertStringNotContainsString(' Tc', $content);
         }
+    }
+
+    /**
+     * Path construction and painting operators of a content stream.
+     */
+    private function boxPath(string $content): string
+    {
+        $lines = [];
+        preg_match_all('/^(?:[-\d. ]+ (?:re|m|l)|[bBfsS])$/m', $content, $lines);
+        return implode("\n", $lines[0] ?? []);
     }
 
     /**
